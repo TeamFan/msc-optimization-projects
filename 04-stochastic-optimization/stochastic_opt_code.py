@@ -184,21 +184,22 @@ def train_one_epoch(model, train_loader, optimizer, device, alpha=0.0):
         batch_size = labels.size(0)
 
         optimizer.zero_grad()
-        # Let model.forward handle the reshape (consistent with evaluate)
-        outputs = model(inputs)
-        ce_loss = criterion(outputs, labels)
-        
-        # Simplified gradient: probs[i, y_i] -= 1, then grad = probs.T @ X / B
-        X = inputs.view(batch_size, -1)  # Flatten for gradient computation
-        probs = torch.softmax(outputs, dim=1)
-        probs[range(batch_size), labels] -= 1
-        grad_w = probs.t() @ X / batch_size
-        
-        # Always use copy_ for stability
-        if model.linear.weight.grad is None:
-            model.linear.weight.grad = grad_w.clone()
-        else:
-            model.linear.weight.grad.copy_(grad_w)
+        with torch.no_grad():
+            # Let model.forward handle the reshape (consistent with evaluate)
+            outputs = model(inputs)
+            ce_loss = criterion(outputs, labels)
+            
+            # Simplified gradient: probs[i, y_i] -= 1, then grad = probs.T @ X / B
+            X = inputs.view(batch_size, -1)  # Flatten for gradient computation
+            probs = torch.softmax(outputs, dim=1)
+            probs[range(batch_size), labels] -= 1
+            grad_w = probs.t() @ X / batch_size
+            
+            # Always use copy_ for stability
+            if model.linear.weight.grad is None:
+                model.linear.weight.grad = grad_w.clone()
+            else:
+                model.linear.weight.grad.copy_(grad_w)
         
         optimizer.step()
 
@@ -632,7 +633,7 @@ def save_results(best_params, tuning_history, final_results, output_dir='results
         'timestamp': timestamp,
         'random_seed': RANDOM_SEED,
         'convergence_criteria': {
-            'tuning': 'Training objective convergence (ΔF < 1e-6 for 5 epochs or ‖∇‖ < 1e-4)',
+            'tuning': 'Relative objective change < conv_tol (1e-4 coarse / 1e-5 fine) for 3 epochs or grad_norm < 0.01',
             'final': 'Validation early stopping (patience=10)'
         },
         'summary': {}

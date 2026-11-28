@@ -104,20 +104,21 @@ def _add_symmetry_breaking_cbc(
 	"""Add symmetry-breaking constraints for the CBC formulation."""
 
 	SRC = 0
+	arc_set = set(arcs)
 	first_visit_vars: List[pywraplp.Variable] = []
 	for nurse in range(instance.N):
 		fv = solver.IntVar(0, instance.P + 1, f"first_visit_{nurse}")
 		terms = [
 			j * x[(nurse, SRC, j)]
 			for j in range(1, instance.P + 2)
-			if (SRC, j) in arcs
+			if (SRC, j) in arc_set
 		]
 		expr = solver.Sum(terms) if terms else 0
 		solver.Add(fv == expr)
 		first_visit_vars.append(fv)
 
-	solver.Add(first_visit_vars[0] <= first_visit_vars[1])
-	solver.Add(dep[0] <= dep[1])
+	for nurse in range(instance.N - 1):
+		solver.Add(first_visit_vars[nurse] <= first_visit_vars[nurse + 1])
 
 
 def _add_symmetry_breaking_cp_sat(
@@ -130,20 +131,21 @@ def _add_symmetry_breaking_cp_sat(
 	"""Add symmetry-breaking constraints for the CP-SAT formulation."""
 
 	SRC = 0
+	arc_set = set(arcs)
 	first_visit_vars: List[cp_model.IntVar] = []
 	for nurse in range(instance.N):
 		fv = model.NewIntVar(0, instance.P + 1, f"first_visit_{nurse}")
 		terms = [
 			j * x[(nurse, SRC, j)]
 			for j in range(1, instance.P + 2)
-			if (SRC, j) in arcs
+			if (SRC, j) in arc_set
 		]
 		expr = sum(terms) if terms else 0
 		model.Add(fv == expr)
 		first_visit_vars.append(fv)
 
-	model.Add(first_visit_vars[0] <= first_visit_vars[1])
-	model.Add(dep[0] <= dep[1])
+	for nurse in range(instance.N - 1):
+		model.Add(first_visit_vars[nurse] <= first_visit_vars[nurse + 1])
 
 
 def solve_large_instance_cbc(instance: Instance, options: ImprovementOptions) -> Dict:
@@ -360,7 +362,7 @@ def solve_large_instance_cp_sat(instance: Instance, options: ImprovementOptions)
 	solver.parameters.max_time_in_seconds = TIME_LIMIT_SECONDS
 
 	status = solver.Solve(model)
-	solve_time_sec = solver.WallTime() / 1000.0
+	solve_time_sec = solver.WallTime()
 
 	if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
 		raise RuntimeError(

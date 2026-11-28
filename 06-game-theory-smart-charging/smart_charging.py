@@ -613,7 +613,7 @@ def calculate_co2_scores(nf_load, profiles, fleet_scale, ctx):
     total_load_mw = nf_load + (total_ev * fleet_scale) / 1000
     return f_co2_total(total_load_mw, ctx)
 
-def brd_coordination(ev_data, nf_load, fleet_scale, ctx, epsilon=0.1, eta=1.0, max_k=20):
+def brd_coordination(ev_data, nf_load, fleet_scale, ctx=None, epsilon=0.1, eta=1.0, max_k=20):
     """Decentralized coordination using Best-Response-Dynamics."""
     kw_to_mw = fleet_scale / 1000
     J = len(ev_data)
@@ -621,7 +621,7 @@ def brd_coordination(ev_data, nf_load, fleet_scale, ctx, epsilon=0.1, eta=1.0, m
     agg_ev_load_kw = np.zeros(TIME_SLOTS_PER_DAY)
     history = []
     
-    # Water-filling heuristic is independent of f_co2
+    # Water-filling heuristic is independent of f_co2 (Proposition 1)
     
     for k in range(1, max_k + 1):
         prev_profiles = [p.copy() for p in profiles]
@@ -638,7 +638,7 @@ def brd_coordination(ev_data, nf_load, fleet_scale, ctx, epsilon=0.1, eta=1.0, m
             diff += np.sum((profiles[j] - prev_profiles[j])**2)
             
         history.append(diff)
-        print(f"Iteration {k}, Move norm: {diff:.2f}")
+        print(f"Iteration {k}, Squared move norm: {diff:.2f}")
         if diff < eta:
             break
             
@@ -662,9 +662,8 @@ def run_sensitivity_analysis():
     fleet_scale = FLEET_SIZE / max(len(test_evs), 1)
     
     print("Running BRD Coordination (Base Case)...")
-    # Use a dummy context for coordination (water filling doesn't use it anyway)
-    dummy_ctx = get_model_context() 
-    brd, _ = brd_coordination(test_evs, nf_load, fleet_scale, ctx=dummy_ctx, max_k=10)
+    # Valley-filling BRD is invariant to convex non-decreasing CO2 curves
+    brd, _ = brd_coordination(test_evs, nf_load, fleet_scale, max_k=10)
     pc = [policy_plug_and_charge(r) for r in test_evs]
     
     results = []

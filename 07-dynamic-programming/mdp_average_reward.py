@@ -38,6 +38,8 @@ def relative_value_iteration(R, P, eps=1e-10, max_iter=100_000, ref_state=0, ape
     """
     R = np.asarray(R, dtype=float)
     P = np.asarray(P, dtype=float)
+    if not (0.0 <= aperiodicity < 1.0):
+        raise ValueError(f"aperiodicity must lie in [0, 1), got {aperiodicity}")
     if aperiodicity > 0.0:
         S, A = R.shape
         eye = np.repeat(np.eye(S)[:, None, :], A, axis=1)

@@ -230,70 +230,9 @@ def solve_multi_nurse_cbc(instance: Instance) -> Dict:
 	if status not in (pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE):
 		raise RuntimeError("No feasible solution found by CBC (status {} after {:.1f}s).".format(status, solve_time_sec))
 
-	def route_for_nurse(k: int) -> List[int]:
-		route = [SRC]
-		current = SRC
-		visited = set()
-		while current != SNK:
-			next_node = None
-			for j in range(1, P + 2):
-				if (k, current, j) in x and x[(k, current, j)].solution_value() > 0.5:
-					next_node = j
-					break
-			if next_node is None or next_node in visited:
-				break
-			route.append(next_node)
-			visited.add(next_node)
-			current = next_node
-		if route[-1] != SNK:
-			route.append(SNK)
-		return route
-
 	s_vals = [None] + [s[i].solution_value() for i in range(1, P + 1)]
 	dep_vals = [dep[k].solution_value() for k in range(K)]
 	arr_vals = [arr[k].solution_value() for k in range(K)]
-
-	routes = [route_for_nurse(k) for k in range(K)]
-
-	segments = []
-	for k, route in enumerate(routes):
-		depart_time = dep_vals[k]
-		for idx in range(len(route) - 1):
-			i = route[idx]
-			j = route[idx + 1]
-			travel = T_ext[i][j]
-			if travel > 1e-6:
-				segments.append({
-					"nurse": k,
-					"kind": "travel",
-					"start": depart_time if i == SRC else (s_vals[i] + d_ext[i]),
-					"dur": travel,
-					"label": f"{i}->{j}"
-				})
-			if j == SNK:
-				break
-			arrival = (depart_time if i == SRC else s_vals[i] + d_ext[i]) + travel
-			start_j = s_vals[j]
-			wait = max(0.0, start_j - arrival)
-			if wait > 1e-6:
-				segments.append({
-					"nurse": k,
-					"kind": "wait",
-					"start": arrival,
-					"dur": wait,
-					"label": f"@{j}"
-				})
-			service_dur = d_ext[j]
-			segments.append({
-				"nurse": k,
-				"kind": "service",
-				"start": start_j,
-				"dur": service_dur,
-				"label": f"Patient {j}"
-			})
-			depart_time = start_j + service_dur
-
-	working = [arr_vals[k] - dep_vals[k] for k in range(K)]
 
 	solution = build_solution(
 		instance,
@@ -400,7 +339,7 @@ def solve_multi_nurse_cp_sat(instance: Instance) -> Dict:
 	solver.parameters.max_time_in_seconds = TIME_LIMIT_SECONDS
 
 	status = solver.Solve(model)
-	solve_time_sec = solver.WallTime() / 1000.0
+	solve_time_sec = solver.WallTime()
 
 	if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
 		raise RuntimeError("No feasible solution found by CP-SAT (status {} after {:.1f}s).".format(status, solve_time_sec))

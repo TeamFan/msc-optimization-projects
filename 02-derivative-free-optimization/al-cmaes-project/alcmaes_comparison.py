@@ -970,12 +970,13 @@ def plot_ecdf(
         # For each run, find first time distance < target
         fevals_to_target = []
         
-        for distances in agg.distances_all:
+        for run_idx, distances in enumerate(agg.distances_all):
             # Find first index where distance < target
             found = False
+            eval_hist = agg.eval_histories_all[run_idx]
             for i, d in enumerate(distances):
                 if d < target_distance:
-                    fevals_to_target.append(i)
+                    fevals_to_target.append(eval_hist[i] if i < len(eval_hist) else i)
                     found = True
                     break
             if not found:
@@ -1343,16 +1344,18 @@ def run_part1_baseline():
     for idx, (beta, result) in enumerate(zip(beta_values, sensitivity_results)):
         distances = [np.linalg.norm(x - x_optimal) for x in result.x_history]
         step = max(1, len(distances) // 300)
-        x_vals = np.arange(0, len(distances), step)
-        y_vals = [max(distances[i], 1e-10) for i in x_vals]
+        indices = np.arange(0, len(distances), step)
+        x_vals = [result.eval_history[i] for i in indices]
+        y_vals = [max(distances[i], 1e-10) for i in indices]
         label = f'β=10^{int(np.log10(beta))}' if beta > 1 else 'β=1'
         ax1.semilogy(x_vals, y_vals, '-', color=colors[idx], linewidth=2, label=label, alpha=0.8)
     
     # AL-CMA-ES
     al_distances = [np.linalg.norm(x - x_optimal) for x in al_result.x_history]
     step = max(1, len(al_distances) // 300)
-    x_vals = np.arange(0, len(al_distances), step)
-    y_vals = [max(al_distances[i], 1e-10) for i in x_vals]
+    indices = np.arange(0, len(al_distances), step)
+    x_vals = [al_result.eval_history[i] for i in indices]
+    y_vals = [max(al_distances[i], 1e-10) for i in indices]
     ax1.semilogy(x_vals, y_vals, 'k-', linewidth=3, label='AL-CMA-ES', alpha=0.9)
     
     ax1.set_xlabel('Function Evaluations', fontsize=12)

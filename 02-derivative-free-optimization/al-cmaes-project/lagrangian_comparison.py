@@ -827,7 +827,7 @@ def plot_case_b_lambda_sweep_1d():
     ax2.plot(0, 1, 'g*', markersize=15, zorder=10)
     ax2.set_xlabel('x₁', fontsize=12)
     ax2.set_ylabel('Function Value', fontsize=12)
-    ax2.set_title('Augmented Lagrangian: All ρ Reach x₁=0', fontsize=12, fontweight='bold')
+    ax2.set_title('Augmented Lagrangian: Convexification for ρ ≥ 4', fontsize=12, fontweight='bold')
     ax2.legend(fontsize=9, loc='upper right')
     ax2.grid(True, alpha=0.3)
     ax2.set_xlim([-2, 2])

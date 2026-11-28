@@ -119,6 +119,7 @@ def monte_carlo_log_growth(policy: np.ndarray, T: int = 200_000, seed: int = 0) 
     x = 0
     logs = np.empty(T)
     cumQ = np.cumsum(Q, axis=1)
+    cumQ[:, -1] = 1.0
     a_of = ACTIONS[policy]
     for t in range(T):
         y = int(np.searchsorted(cumQ[x], rng.random()))

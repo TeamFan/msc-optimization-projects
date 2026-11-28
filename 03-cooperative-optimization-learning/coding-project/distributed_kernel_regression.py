@@ -810,6 +810,7 @@ def part3_theorem_audit(
     sum_alpha_over_nu = float(np.sum(alpha / nu))
     sum_gamma2_nu = float(np.sum((gamma ** 2) * nu))
 
+    p_alpha, p_gamma, p_nu = 1.0, 0.9, 0.1
     return {
         "lmax": lmax,
         "spectral_gap": spectral_gap,
@@ -826,10 +827,10 @@ def part3_theorem_audit(
         "alpha_decreasing": bool(np.all(np.diff(alpha) < 0.0)),
         "gamma_decreasing": bool(np.all(np.diff(gamma) < 0.0)),
         "nu_increasing": bool(np.all(np.diff(nu) > 0.0)),
-        "asymptotic_alpha_diverges": True,
-        "asymptotic_gamma_diverges": True,
-        "asymptotic_alpha2_over_gamma_converges": True,
-        "asymptotic_alpha_over_nu_converges": True,
+        "asymptotic_alpha_diverges": bool(p_alpha <= 1.0),
+        "asymptotic_gamma_diverges": bool(p_gamma <= 1.0),
+        "asymptotic_alpha2_over_gamma_converges": bool(2.0 * p_alpha - p_gamma > 1.0),
+        "asymptotic_alpha_over_nu_converges": bool(p_alpha + p_nu > 1.0),
     }
 
 

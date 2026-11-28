@@ -74,11 +74,16 @@ def lower_level(problem: SaddleProblem, x_star, y_star):
     Fx = problem.F.subs(dict(zip(problem.x, x_star)))
     r1 = MomentRelaxation(problem.x, Fy, eqs=problem.x_eqs, ineqs=problem.x_ineqs).solve()
     r2 = MomentRelaxation(problem.y, -Fx, eqs=problem.y_eqs, ineqs=problem.y_ineqs).solve()
+    if r1.status != "optimal" or not r1.flat:
+        raise RuntimeError(f"x lower-level relaxation failed (status={r1.status}, flat={r1.flat})")
+    if r2.status != "optimal" or not r2.flat:
+        raise RuntimeError(f"y lower-level relaxation failed (status={r2.status}, flat={r2.flat})")
     return r1.value, r1.minimizers, -r2.value, r2.minimizers
 
 
 def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bool = True, seed: int = 0):
     z = problem.x + problem.y
+    cuts = list(problem.cuts)
     # Generic linear tie-breaker: the KKT set usually contains a continuum of points with the
     # same value of F; a small generic perturbation selects a unique candidate (flat, rank one).
     tie = np.random.default_rng(seed).standard_normal(len(z))
@@ -86,12 +91,12 @@ def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bo
         upper = MomentRelaxation(
             z, problem.F + TIE_BREAK * sum(float(c) * zi for c, zi in zip(tie, z)),
             eqs=problem.x_eqs + problem.y_eqs + problem.kkt,
-            ineqs=problem.x_ineqs + problem.y_ineqs + problem.kkt_ineqs + problem.cuts,
+            ineqs=problem.x_ineqs + problem.y_ineqs + problem.kkt_ineqs + cuts,
         ).solve(k_max=4)
         if upper.status == "infeasible":
             if verbose:
                 print(f"  round {rnd}: upper-level relaxation infeasible -> no saddle point exists")
-            return {"status": "no saddle point", "rounds": rnd, "cuts": len(problem.cuts)}
+            return {"status": "no saddle point", "rounds": rnd, "cuts": len(cuts)}
         if not upper.flat:
             raise RuntimeError(f"upper level not flat up to order 4 (status {upper.status})")
         found = []
@@ -112,13 +117,13 @@ def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bo
                 continue
             if fval - th1 >= TOL:
                 for u in mins:
-                    problem.cuts.append(sp.expand(problem.F.subs(dict(zip(problem.x, u))) - problem.F))
+                    cuts.append(sp.expand(problem.F.subs(dict(zip(problem.x, u))) - problem.F))
             if th2 - fval >= TOL:
                 for v in maxs:
-                    problem.cuts.append(sp.expand(problem.F - problem.F.subs(dict(zip(problem.y, v)))))
+                    cuts.append(sp.expand(problem.F - problem.F.subs(dict(zip(problem.y, v)))))
         if found:
-            return {"status": "saddle point found", "points": found, "rounds": rnd, "cuts": len(problem.cuts)}
-    return {"status": "max rounds reached", "rounds": max_rounds, "cuts": len(problem.cuts)}
+            return {"status": "saddle point found", "points": found, "rounds": rnd, "cuts": len(cuts)}
+    return {"status": "max rounds reached", "rounds": max_rounds, "cuts": len(cuts)}
 
 
 def example_6_1_i() -> SaddleProblem:

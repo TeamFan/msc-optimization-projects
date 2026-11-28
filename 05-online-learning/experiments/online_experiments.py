@@ -151,19 +151,24 @@ class Problem:
         return float(np.mean(pred == y))
 
     def lipschitz_estimate(self) -> float:
-        if self.loss in {"hinge", "logistic", "huber"}:
+        if self.loss in {"hinge", "logistic"}:
             radius = float(self.radius or 0.0)
             return self.reg_lambda * radius + float(np.max(np.linalg.norm(self.X_train, axis=1)))
+        if self.loss == "huber":
+            radius = float(self.radius or 0.0)
+            return self.reg_lambda * radius + self.delta * float(np.max(np.linalg.norm(self.X_train, axis=1)))
         if self.loss == "lad":
-            return float(np.max(np.linalg.norm(self.X_train, axis=0)))
+            return float(np.max(np.linalg.norm(self.X_train, axis=0))) / max(self.n_train, 1)
         return 1.0
 
     def _data(self, split: str) -> tuple[np.ndarray, np.ndarray]:
         if split == "train":
             return self.X_train, self.y_train
-        if self.X_test is None or self.y_test is None:
-            return self.X_train, self.y_train
-        return self.X_test, self.y_test
+        if split == "test":
+            if self.X_test is None or self.y_test is None:
+                raise ValueError(f"No test split available for problem {self.name!r}")
+            return self.X_test, self.y_test
+        raise ValueError(f"Unknown split {split!r}")
 
 
 @dataclass

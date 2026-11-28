@@ -43,7 +43,8 @@ def to_dict(expr, variables) -> dict[tuple[int, ...], float]:
 
 
 def degree(expr, variables) -> int:
-    return sp.Poly(sp.expand(expr), *variables).total_degree()
+    poly = sp.Poly(sp.expand(expr), *variables)
+    return 0 if poly.is_zero else int(poly.total_degree())
 
 
 def independent_rows(E: np.ndarray, tol: float = 1e-10) -> np.ndarray:
@@ -75,9 +76,10 @@ class MomentRelaxation:
         self.vars = list(variables)
         self.n = len(self.vars)
         self.obj = to_dict(objective, self.vars)
-        self.eqs = [(to_dict(e, self.vars), degree(e, self.vars)) for e in eqs]
-        self.ineqs = [(to_dict(g, self.vars), degree(g, self.vars)) for g in ineqs]
-        self.max_deg = max([degree(objective, self.vars)] + [d for _, d in self.eqs] + [d for _, d in self.ineqs] + [1])
+        self.obj_deg = degree(objective, self.vars)
+        self.eqs = [(to_dict(e, self.vars), degree(e, self.vars)) for e in eqs if to_dict(e, self.vars)]
+        self.ineqs = [(to_dict(g, self.vars), degree(g, self.vars)) for g in ineqs if to_dict(g, self.vars)]
+        self.max_deg = max([self.obj_deg] + [d for _, d in self.eqs] + [d for _, d in self.ineqs] + [1])
         self.d = max(1, math.ceil(max([d for _, d in self.eqs + self.ineqs] + [1]) / 2))
 
     def _build(self, k: int):
@@ -133,20 +135,23 @@ class MomentRelaxation:
             prob.solve(solver=cp.CLARABEL, static_regularization_constant=1e-6, equilibrate_enable=False)
         except cp.error.SolverError:
             prob.solve(solver=cp.SCS, eps=1e-10, max_iters=500_000)
-        if prob.status in ("infeasible", "infeasible_inaccurate"):
+        if prob.status == "infeasible":
             return Relaxation("infeasible", k)
         if prob.status not in ("optimal", "optimal_inaccurate"):
             return Relaxation(prob.status, k)
         wv = np.asarray(w.value)
         res = Relaxation("optimal", k, value=float(prob.value))
-        # Flat truncation: rank M_t = rank M_{t-d} for some d <= t <= k.
-        for t in range(self.d, k + 1):
+        # Flat truncation: rank M_t = rank M_{t-d} for some max(d, ceil(deg(obj)/2)) <= t <= k.
+        t_start = max(self.d, math.ceil(self.obj_deg / 2)) if hasattr(self, "obj_deg") else self.d
+        for t in range(t_start, k + 1):
             r_t = self._rank(wv, index, t, rank_tol)
             r_low = self._rank(wv, index, t - self.d, rank_tol)
             if r_t == r_low:
-                res.flat, res.rank = True, r_t
-                res.minimizers = self._extract(wv, index, t, r_t, rank_tol)
-                break
+                extracted = self._extract(wv, index, t, r_t, rank_tol)
+                if extracted is not None:
+                    res.flat, res.rank = True, r_t
+                    res.minimizers = extracted
+                    break
         return res
 
     def solve(self, k_min: int | None = None, k_max: int = 4) -> Relaxation:
@@ -184,7 +189,7 @@ class MomentRelaxation:
             if row >= r:
                 break
             p = row + int(np.argmax(np.abs(U[row:, col])))
-            if abs(U[p, col]) < 1e-6:
+            if abs(U[p, col]) < tol:
                 continue
             U[[row, p]] = U[[p, row]]
             U[row] /= U[row, col]
@@ -193,6 +198,8 @@ class MomentRelaxation:
                     U[i] -= U[i, col] * U[row]
             pivots.append(col)
             row += 1
+        if len(pivots) != r:
+            return None
         U = U.T                              # rows indexed by monomials in basis, U[pivots] = I
         base = [basis[i] for i in pivots]
         pos = {m: i for i, m in enumerate(basis)}
@@ -204,5 +211,7 @@ class MomentRelaxation:
             e = tuple(1 if j == i else 0 for j in range(self.n))
             N.append(np.array([U[pos[add(m, e)]] for m in base]))
         Ncomb = sum(c * Ni for c, Ni in zip(coeffs, N))
-        _, Qs = schur(Ncomb, output="real")
+        T_schur, Qs = schur(Ncomb, output="real")
+        if r > 1 and np.max(np.abs(np.tril(T_schur, -1))) > 1e-4:
+            return None
         return [np.array([float(Qs[:, j] @ Ni @ Qs[:, j]) for Ni in N]) for j in range(r)]

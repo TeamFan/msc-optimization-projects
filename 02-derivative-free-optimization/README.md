@@ -14,7 +14,7 @@
 * **Q1–Q6** — CMA-ES on `f_elli`, `f_tablet` and the randomly rotated
   `f_ellirot` in dimension 10 (rotation invariance: `f_elli` and `f_ellirot`
   need comparable budgets, about 5.0k and 4.5k evaluations to reach 1e-12).
-* **Q7** — evaluations to reach 1e-6 on `f_elli`: CMA-ES (~2.4k) vs.
+* **Q7** — evaluations to reach 1e-6 on `f_elli_2` (condition number 10^4): CMA-ES (~2.4k) vs.
   (1+1)-ES with the one-fifth success rule (~1.6e5), i.e. covariance
   learning saves almost two orders of magnitude.
 * **Q9** — Rastrigin: success probability as a function of the population

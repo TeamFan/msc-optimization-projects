@@ -230,7 +230,7 @@ def table_results(df: pd.DataFrame) -> str:
         ("Part I", "GT, line", metric_row(df, "part1", "GT", True, graph="line"), "Gap"),
         ("Part I", "Dual dec., line", metric_row(df, "part1", "DualDecomposition", graph="line"), "Gap"),
         ("Part I", r"ADMM, $\beta=1$", metric_row(df, "part1", "ADMM_beta1", graph="line", beta="1.0"), "Gap"),
-        ("Part II", r"FedAvg $(20,5,50)$ const.", metric_row(df, "part2", "FedAvg", B="20.0", Csel="5.0", E="50.0", graph="cloud"), "Obj."),
+        ("Part II", r"FedAvg $(20,5,50)$ const.", metric_row(df, "part2", "FedAvg", B="20.0", Csel="5.0", E="50.0", eta="0.002", graph="cloud"), "Obj."),
         ("Part II", r"FedAvg $(20,5,50)$ dim.", fed_dim.iloc[0], "Obj."),
         ("Part II", r"FedAvg $(15,5,50)$", metric_row(df, "part2", "FedAvg", B="15.0", Csel="5.0", E="50.0", graph="cloud"), "Obj."),
         ("Part II", r"FedAvg $(15,3,50)$", metric_row(df, "part2", "FedAvg", B="15.0", Csel="3.0", E="50.0", graph="cloud"), "Obj."),
