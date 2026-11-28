@@ -490,11 +490,14 @@ def run_dgd_directed_lossy_async(
     return {"gaps": gaps, "x_final": x}
 
 
-#Construct a simple directed column-stochastic mixing matrix.
+#Construct a genuinely non-doubly-stochastic strongly connected directed column-stochastic matrix.
 def build_directed_col_stochastic(n_agents: int) -> np.ndarray:
     out_neighbors = {}
     for j in range(n_agents):
-        out_neighbors[j] = [j, (j + 1) % n_agents]
+        outs = [j, (j + 1) % n_agents]
+        if j % 2 == 0 and n_agents >= 4:
+            outs.append((j + 2) % n_agents)
+        out_neighbors[j] = outs
     c = np.zeros((n_agents, n_agents), dtype=float)
     for j in range(n_agents):
         outs = out_neighbors[j]
@@ -705,11 +708,13 @@ def run_dp_dgd(
     gamma_decreasing = True
     nu_increasing = True
 
+    w_diag = np.diag(w)
+    w_off = w - np.diag(w_diag)
     for k in range(1, iters + 1):
         alpha_k = 0.002 / (1.0 + 0.001 * k)
         gamma_k = 1.0 / (1.0 + 0.001 * (k ** 0.9))
         nu_k = (0.01 / eps) * (1.0 + 0.001 * (k ** 0.1))
-        b_scale = math.sqrt(nu_k / 2.0)
+        b_scale = nu_k
         sum_alpha_over_nu += alpha_k / nu_k
         sum_alpha2_over_gamma += (alpha_k ** 2) / gamma_k
         sum_gamma2_nu += (gamma_k ** 2) * nu_k
@@ -723,12 +728,12 @@ def run_dp_dgd(
 
         noise = rng.laplace(loc=0.0, scale=b_scale, size=(n_agents, m))
         chi = x + noise
-        mixed = w @ chi
+        neighbor_diff = w_off @ chi - (1.0 - w_diag)[:, None] * x
         x_new = np.zeros_like(x)
         for i in range(n_agents):
             g = part1_grad(x[i], h_list[i], b_list[i])
             c_emp = max(c_emp, float(np.linalg.norm(g, ord=1)))
-            x_new[i] = x[i] + gamma_k * (mixed[i] - x[i] - alpha_k * g)
+            x_new[i] = x[i] + gamma_k * neighbor_diff[i] - alpha_k * g
         x = x_new
         gaps[k] = np.mean(np.linalg.norm(x - alpha_star, axis=1))
     epsilon_bar_emp = 2.0 * c_emp * sum_alpha_over_nu
@@ -767,7 +772,7 @@ def run_non_private_reference_dgd(
         x_new = np.zeros_like(x)
         for i in range(n_agents):
             g = part1_grad(x[i], h_list[i], b_list[i])
-            x_new[i] = x[i] + gamma_k * (mixed[i] - x[i] - alpha_k * g)
+            x_new[i] = x[i] + gamma_k * (mixed[i] - x[i]) - alpha_k * g
         x = x_new
         gaps[k] = np.mean(np.linalg.norm(x - alpha_star, axis=1))
     return {"gaps": gaps, "x_final": x}
@@ -1228,11 +1233,11 @@ def main() -> None:
 
         w_directed_row = np.array(
             [
-                [0.70, 0.30, 0.00, 0.00, 0.00],
+                [0.60, 0.40, 0.00, 0.00, 0.00],
                 [0.00, 0.65, 0.35, 0.00, 0.00],
                 [0.00, 0.00, 0.55, 0.45, 0.00],
-                [0.15, 0.00, 0.00, 0.85, 0.00],
-                [0.40, 0.00, 0.00, 0.00, 0.60],
+                [0.00, 0.00, 0.00, 0.70, 0.30],
+                [0.40, 0.00, 0.20, 0.00, 0.40],
             ],
             dtype=float,
         )
@@ -1263,7 +1268,7 @@ def main() -> None:
             b_list=b_list,
             alpha_star=alpha_star,
             c_col=c_directed_col,
-            eta=eta_gt,
+            eta=eta_dgd,
             iters=iters_p1,
             rng=np.random.default_rng(seed + 3103),
         )

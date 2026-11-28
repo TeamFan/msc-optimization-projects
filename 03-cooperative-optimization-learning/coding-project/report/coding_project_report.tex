@@ -293,7 +293,9 @@ Part~III returns to the first dataset and perturbs inter-agent communication wit
     =
     x_i^k
     +
-    \gamma_k\Bigl(\sum_{j=1}^a w_{ij}\chi_j^k - x_i^k - \alpha_k \nabla f_i(x_i^k)\Bigr),
+    \gamma_k\sum_{j\neq i} w_{ij}\bigl(\chi_j^k - x_i^k\bigr)
+    -
+    \alpha_k \nabla f_i(x_i^k),
 \end{equation}
 with schedules
 \begin{equation}
@@ -313,7 +315,7 @@ The verification notes confirm that the implemented exponents satisfy these requ
 
 \subsection{Privacy--utility trade-off}
 \paragraph{Baseline regime.}
-The baseline trade-off is shown in the left panel of Figure~\ref{fig:dp-tradeoff}. The ranking is monotone in the privacy parameter, exactly as expected from the schedule \eqref{eq:dp-schedules}: smaller $\epsilon$ means larger noise variance and therefore a larger steady optimization error. The final gap is \num{0.2818} without privacy, then rises to \num{1.5882} for $\epsilon=10$, \num{2.7365} for $\epsilon=1$, and \num{12.3873} for $\epsilon=0.1$. The curves show that this is not only an endpoint effect. For the smallest $\epsilon$, the trajectory turns upward fairly early, meaning that the noise floor dominates the optimization progress well before the time horizon is exhausted.
+The baseline trade-off is shown in the left panel of Figure~\ref{fig:dp-tradeoff}. The ranking is monotone in the privacy parameter, exactly as expected from the schedule \eqref{eq:dp-schedules}: smaller $\epsilon$ means larger noise scale $\nu_k$ and therefore a larger steady optimization error. The final gap is \num{0.2051} without privacy, then rises to \num{0.2095} for $\epsilon=10$, \num{0.2449} for $\epsilon=1$, and \num{2.0064} for $\epsilon=0.1$. The curves show that this is not only an endpoint effect. For the smallest $\epsilon$, the trajectory turns upward fairly early, meaning that the noise floor dominates the optimization progress well before the time horizon is exhausted.
 
 \begin{figure}[!htb]
     \centering
@@ -330,7 +332,7 @@ The baseline trade-off is shown in the left panel of Figure~\ref{fig:dp-tradeoff
 \end{figure}
 
 \paragraph{Larger-scale extension and audit limits.}
-The right panel of Figure~\ref{fig:dp-tradeoff} repeats the same experiment for $(n,m,a)=(1000,33,100)$. The qualitative picture is unchanged. The non-private reference ends at \num{0.7195}, while the private gaps become \num{1.0953}, \num{3.0812}, and \num{8.7693} for $\epsilon=10,1,0.1$. The larger-scale experiment therefore does not overturn the conclusions of the baseline one; it magnifies them by using a larger graph and a higher-dimensional model.
+The right panel of Figure~\ref{fig:dp-tradeoff} repeats the same experiment for $(n,m,a)=(1000,33,100)$. The qualitative picture is unchanged. The non-private reference ends at \num{0.6935}, while the private gaps become \num{0.6935}, \num{0.7364}, and \num{1.9800} for $\epsilon=10,1,0.1$. The larger-scale experiment therefore does not overturn the conclusions of the baseline one; it magnifies them by using a larger graph and a higher-dimensional model.
 
 One caveat remains essential. The numerical audit reports empirical quantities under an \emph{unclipped bounded-sensitivity audit}. These diagnostics are useful for checking consistency with the theorem assumptions, but they are not a formal proof that every part of the experimental pipeline is rigorously private. The precise claim supported by the data is narrower: under the bounded-sensitivity assumption used by the implementation, the theorem-aligned schedules preserve the convergence pattern while exhibiting the expected privacy--utility degradation.
 

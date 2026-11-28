@@ -29,7 +29,7 @@ LEGACY_TABLE_EXPORTS = [
 
 ORIGINAL_BETA_ORDER = ["0", "0.5", "1-1/sqrt(t)"]
 ORIGINAL_GAMMA_ORDER = ["c/sqrt(T)", "c/sqrt(t)", "c/t"]
-PILOT_GRID = [0.03, 0.1, 0.3, 1.0, 3.0]
+PILOT_GRID = [1e-5, 3e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
 STAGE_CHOICES = {
     "1": "svm",
     "2": "geometry",
@@ -533,6 +533,7 @@ def update_iterate(
 
 def run_configuration(problem: Problem, config: RunConfig) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     rng = np.random.default_rng(config.seed)
+    noise_rng = np.random.default_rng(config.seed + 10_000)
     x = problem.initial_point()
     xbar = x.copy()
     gamma_total = 0.0
@@ -565,8 +566,8 @@ def run_configuration(problem: Problem, config: RunConfig) -> tuple[dict[str, An
 
         grad = problem.subgradient(z_t, batch_idx)
         if config.noise_mode == "gaussian" and config.noise_scale > 0.0:
-            # Add explicit oracle noise on top of mini-batch variability.
-            grad = grad + config.noise_scale * rng.standard_normal(problem.dim)
+            # Add explicit oracle noise from an independent RNG stream (common random numbers).
+            grad = grad + config.noise_scale * noise_rng.standard_normal(problem.dim)
 
         x_next, grad_sum, grad_sq_sum = update_iterate(
             x=x,

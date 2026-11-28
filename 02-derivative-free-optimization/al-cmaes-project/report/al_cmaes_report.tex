@@ -721,15 +721,15 @@ To separate objective progress from feasibility enforcement, \cref{fig:exp-linea
     \toprule
     {Method} & {$f(\bm{x}_{\mathrm{final}})$} & {$g(\bm{x}_{\mathrm{final}})$} & {Feasible (\%)} & {FEvals} \\
     \midrule
-    Vanilla (no CH) & 0.000000 & 1.000000 & 0 & 2110 \\
-    Death Penalty & 1.000000 & 0.000000 & 100 & 5860 \\
-    Static ($\beta=1$) & 0.250000 & 0.500000 & 0 & 2200 \\
-    Adaptive Penalty & 1.000000 & 0.000000 & 100 & 4580 \\
-    AL-CMA-ES & 1.000000 & 0.000000 & 100 & 2590 \\
+    Vanilla (no CH) & 0.000000 & 1.000000 & 0 & 2190 \\
+    Death Penalty & 1.000000 & 0.000000 & 100 & 5840 \\
+    Static ($\beta=1$) & 0.250000 & 0.500000 & 0 & 2150 \\
+    Adaptive Penalty & 1.000000 & 0.000000 & 100 & 4530 \\
+    AL-CMA-ES & 1.000000 & 0.000000 & 100 & 2930 \\
     \bottomrule
   \end{tabular}
 \end{table}
-Terminal statistics in \cref{tab:exp-linear-summary} summarize this trade-off. While vanilla and static penalties terminate early, they do so at infeasible stationary points of their respective merit functions. Among the feasible methods, AL-CMA-ES reaches the constrained solution with fewer objective evaluations (median 2590) than both the death-penalty baseline (median 5860) and the adaptive penalty scheme (median 4580). This gap is consistent with \cref{fig:exp-linear-feasibility}: death penalties effectively ignore infeasible samples and therefore adapt more slowly when the feasible region has small probability under the sampling distribution, whereas AL-CMA-ES can use constraint information to drive $g(\bm{x})$ toward zero and then refine along the active boundary.
+Terminal statistics in \cref{tab:exp-linear-summary} summarize this trade-off. While vanilla and static penalties terminate early, they do so at infeasible stationary points of their respective merit functions. Among the feasible methods, AL-CMA-ES reaches the constrained solution with fewer objective evaluations (median 2930) than both the death-penalty baseline (median 5840) and the adaptive penalty scheme (median 4530). This gap is consistent with \cref{fig:exp-linear-feasibility}: death penalties effectively ignore infeasible samples and therefore adapt more slowly when the feasible region has small probability under the sampling distribution, whereas AL-CMA-ES can use constraint information to drive $g(\bm{x})$ toward zero and then refine along the active boundary.
 
 \textbf{Sensitivity to static penalties.}
 The analytical expression $g(\bm{x})=1/(1+\beta)$ for the static penalty minimizer on this benchmark illustrates a broader practical issue: to achieve a terminal feasibility tolerance $g(\bm{x})\le 10^{-4}$ using a fixed quadratic penalty, one requires $\beta\ge 10^4-1$. In more realistic black-box problems, the effective scaling of $g$ is typically unknown, so selecting $\beta$ is difficult without extensive tuning.
@@ -775,7 +775,7 @@ We next consider a single-constraint problem with a severely ill-conditioned obj
 \end{equation}
 With $g(\bm{x}) := 10-x_1$, the constrained optimum is $\bm{x}^\star=(10,0,\dots,0)$ and $f(\bm{x}^\star)=100$. All runs start from $\bm{x}^{(0)}=\bm{0}$ with $\sigma_0=5$ and are capped at 20\,000 evaluations. Since fixed-penalty methods are extremely sensitive to scaling on ill-conditioned objectives, we compare AL-CMA-ES to an adaptive quadratic penalty baseline.
 
-\Cref{fig:exp-ill-convergence} shows the median distance to $\bm{x}^\star$ as a function of objective evaluations. Both methods exhibit an initial plateau, which is expected in ill-conditioned landscapes where the search distribution must first learn a strongly anisotropic covariance structure. After this adaptation phase, AL-CMA-ES reaches the high-accuracy regime earlier and terminates with fewer evaluations than the adaptive penalty scheme. The terminal statistics in \cref{tab:exp-ill-summary} confirm that both methods achieve feasibility in all runs under the adopted tolerance, while AL-CMA-ES reduces the median evaluation count by about 24\%.
+\Cref{fig:exp-ill-convergence} shows the median distance to $\bm{x}^\star$ as a function of objective evaluations. Both methods exhibit an initial plateau, which is expected in ill-conditioned landscapes where the search distribution must first learn a strongly anisotropic covariance structure. After this adaptation phase, AL-CMA-ES reaches the high-accuracy regime earlier and terminates with fewer evaluations than the adaptive penalty scheme. The terminal statistics in \cref{tab:exp-ill-summary} confirm that both methods achieve feasibility in all runs under the adopted tolerance, while AL-CMA-ES reduces the median evaluation count by about 23\%.
 \begin{table}[H]
   \centering
   \caption{Ill-conditioned ellipsoid: terminal statistics.}
@@ -784,8 +784,8 @@ With $g(\bm{x}) := 10-x_1$, the constrained optimum is $\bm{x}^\star=(10,0,\dots
     \toprule
     {Method} & {$f(\bm{x}_{\mathrm{final}})$} & {$g(\bm{x}_{\mathrm{final}})$} & {Feasible (\%)} & {FEvals} \\
     \midrule
-    Adaptive Penalty & 100.000000 & 0.000000 & 100 & 7220 \\
-    AL-CMA-ES & 100.000000 & 0.000000 & 100 & 5520 \\
+    Adaptive Penalty & 100.000000 & 0.000000 & 100 & 7120 \\
+    AL-CMA-ES & 100.000000 & 0.000000 & 100 & 5470 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -834,7 +834,7 @@ The feasible set is $\{x_1\le 0\}$ and the constrained optimum is $\bm{x}^\star=
   \label{fig:exp-nonsmooth-constraint}
 \end{figure}
 
-We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-assisted AL variant. \Cref{fig:exp-nonsmooth-convergence} shows that the adaptive penalty decreases the distance to $\bm{x}^\star$ rapidly and terminates early in most runs, but does not reach 100\% feasibility under the adopted tolerance. Standard AL-CMA-ES progresses substantially more slowly, exhausts the evaluation budget in every run and is feasible in only three of the five runs: its final points oscillate across the kink, alternating between slightly infeasible points with objective values below $f(\bm{x}^\star)$ (drawn toward the infeasible unconstrained minimizer) and slightly feasible points just above it, which is where the median ends ($g=-1.0\times10^{-3}$, $f=1.0012$). The surrogate-assisted variant improves robustness, achieving 100\% feasibility and a steadily decreasing median distance, although it typically uses the full evaluation budget.
+We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-assisted AL variant. \Cref{fig:exp-nonsmooth-convergence} shows that the adaptive penalty decreases the distance to $\bm{x}^\star$ rapidly and achieves 100\% feasibility with a median of 2000 evaluations once evaluated at the distribution mean ($\texttt{xfavorite}$). Standard AL-CMA-ES progresses substantially more slowly, exhausts the evaluation budget in every run and is feasible in only one of the five runs (20\%): its final points oscillate across the kink, ending slightly on the infeasible side (median $g=4.7\times10^{-3}$, $f=0.9910$). The surrogate-assisted variant restores robustness within the AL framework, achieving 100\% feasibility (5/5 runs) and a steadily decreasing median distance, although it uses the full evaluation budget.
 
 \begin{table}[H]
   \centering
@@ -844,8 +844,8 @@ We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-ass
     \toprule
     {Method} & {$f(\bm{x}_{\mathrm{final}})$} & {$g(\bm{x}_{\mathrm{final}})$} & {Feasible (\%)} & {FEvals} \\
     \midrule
-    Adaptive Penalty & 1.000000 & 0.000000 & 60 & 1880 \\
-    AL-CMA-ES & 1.001189 & -0.001009 & 60 & 10008 \\
+    Adaptive Penalty & 1.000000 & 0.000000 & 100 & 2000 \\
+    AL-CMA-ES & 0.991009 & 0.004706 & 20 & 10008 \\
     Surrogate-AL & 1.000000 & 0.000000 & 100 & 10008 \\
     \bottomrule
   \end{tabular}

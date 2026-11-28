@@ -280,6 +280,7 @@ def run_static_penalty(
         'verbose': -9,
         'verb_disp': 0,
         'verb_log': 0,
+        'tolstagnation': 0,
     }
     if seed is not None:
         opts['seed'] = seed
@@ -337,6 +338,7 @@ def run_vanilla_cmaes(
         'verbose': -9,
         'verb_disp': 0,
         'verb_log': 0,
+        'tolstagnation': 0,
     }
     if seed is not None:
         opts['seed'] = seed
@@ -392,6 +394,7 @@ def run_death_penalty(
         'verbose': -9,
         'verb_disp': 0,
         'verb_log': 0,
+        'tolstagnation': 0,
     }
     if seed is not None:
         opts['seed'] = seed
@@ -449,6 +452,7 @@ def run_adaptive_penalty(
         'verbose': -9,
         'verb_disp': 0,
         'verb_log': 0,
+        'tolstagnation': 0,
     }
     if seed is not None:
         opts['seed'] = seed
@@ -477,7 +481,7 @@ def run_adaptive_penalty(
         eval_history.append(es.result.evaluations)
         beta_history.append(fitness.beta)
     
-    final_x = es.result.xbest
+    final_x = es.result.xfavorite
     
     return ExperimentResult(
         name="Adaptive Penalty",

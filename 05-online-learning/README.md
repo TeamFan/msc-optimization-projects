@@ -38,10 +38,12 @@ are not stored in the repository.
   value in the SVM schedule study, but no single `β_t` is best everywhere.
 * AdaGrad-Norm is the strongest Euclidean method on the classification
   tasks and ties with projected subgradient descent on Huber regression.
-* Geometry matters under poor conditioning: the diagonal Mahalanobis mirror
-  map improves the ill-conditioned logistic problem by more than two orders
-  of magnitude, while entropy geometry does not help on the tested simplex
-  problem.
+* Geometry matters under poor conditioning: once both methods are properly
+  calibrated, the diagonal Mahalanobis mirror map improves the ill-conditioned
+  logistic problem by more than three orders of magnitude over the converged
+  Euclidean baseline (`2.24e-4` vs. `0.322`, accuracy `94.2%` vs. `76.4%`),
+  while on the `d = 80` simplex benchmark both methods reach `< 1e-4` gap
+  (Euclidean `1.02e-5` vs. entropy `9.71e-5`).
 * In the stochastic study, degradation is driven by small batches rather
   than by the added Gaussian noise.
 
