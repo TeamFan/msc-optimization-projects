@@ -20,13 +20,6 @@ from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
-LEGACY_TABLE_EXPORTS = [
-    "svm_schedule_table.tex",
-    "algorithm_family_table.tex",
-    "geometry_table.tex",
-    "stochastic_noisy_table.tex",
-]
-
 ORIGINAL_BETA_ORDER = ["0", "0.5", "1-1/sqrt(t)"]
 ORIGINAL_GAMMA_ORDER = ["c/sqrt(T)", "c/sqrt(t)", "c/t"]
 PILOT_GRID = [1e-5, 3e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
@@ -213,13 +206,6 @@ def sanitize_token(token: str) -> str:
         .replace(".", "p")
         .replace("-", "_")
     )
-
-
-def remove_legacy_table_exports() -> None:
-    for filename in LEGACY_TABLE_EXPORTS:
-        path = RESULTS_DIR / filename
-        if path.exists():
-            path.unlink()
 
 
 def save_stage_exports(stage: str, summary_df: pd.DataFrame, history_df: pd.DataFrame) -> None:
@@ -531,7 +517,7 @@ def update_iterate(
     raise ValueError(f"Unknown algorithm {config.algorithm}")
 
 
-def run_configuration(problem: Problem, config: RunConfig) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def run_configuration(problem: Problem, config: RunConfig, *, endpoint_only: bool = False) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     rng = np.random.default_rng(config.seed)
     noise_rng = np.random.default_rng(config.seed + 10_000)
     x = problem.initial_point()
@@ -580,6 +566,10 @@ def run_configuration(problem: Problem, config: RunConfig) -> tuple[dict[str, An
         )
         assert_feasible(problem, x_next)
 
+        # A matched sample budget excludes full-data diagnostics at intermediate steps.
+        if endpoint_only and t < config.horizon:
+            x, xbar, gamma_total = x_next, xbar_t, gamma_next
+            continue
         stability = float(np.linalg.norm(x_next - x))
         grad_norm = float(np.linalg.norm(grad))
         train_objective = problem.objective(xbar_t, split="train")
@@ -634,7 +624,7 @@ def run_configuration(problem: Problem, config: RunConfig) -> tuple[dict[str, An
         "noise_mode": config.noise_mode,
         "noise_scale": config.noise_scale,
         "final_train_objective": final_history["train_objective"],
-        "best_train_objective": best_objective,
+        "best_train_objective": None if endpoint_only else best_objective,
         "final_test_accuracy": final_history["test_accuracy"],
         "final_stability": final_history["stability"],
         "final_grad_norm": final_history["grad_norm"],
@@ -840,7 +830,7 @@ def enrich_with_reference(
     else:
         combined["reference_source"] = "reference_bank"
     if "reference_winner" in combined:
-        combined["reference_winner"] = combined["reference_winner"].fillna(False)
+        combined["reference_winner"] = combined["reference_winner"].eq(True)
     else:
         combined["reference_winner"] = False
 
