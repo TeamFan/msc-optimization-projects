@@ -1,6 +1,6 @@
 # Online learning and weighted averages in convex optimization
 
-[Paper](report/online_learning_report.pdf) · [Objective bounds](results/bounds.csv) · [Equal sample budgets](results/matched_work.csv)
+[Report](report/online_learning_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/05-online-learning/report/online_learning_report.pdf) · [LaTeX](report/online_learning_report.tex) · [Objective bounds](results/bounds.csv) · [Equal sample budgets](results/matched_work.csv)
 
 The oracle evaluates a subgradient between the current decision and the
 weighted mean. A one-step inequality converts linear regret to an objective
@@ -34,8 +34,7 @@ python experiments/online_experiments.py --stage all
 python experiments/bounds.py
 python experiments/curvature.py
 python experiments/matched_work.py
-cd report
-latexmk -pdf online_learning_report.tex
+latexmk -cd -pdf report/online_learning_report.tex
 ```
 
 The first command fits the SVM schedules, the deterministic family,
