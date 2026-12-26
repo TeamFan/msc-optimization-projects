@@ -1,6 +1,6 @@
 # Decentralized electric vehicle charging
 
-[Report](report/smart_charging_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/06-game-theory-smart-charging/report/smart_charging_report.pdf) · [LaTeX](report/smart_charging_report.tex) · [Centralized comparison](results/centralized_check.csv) · [Plant-level scores](results/dispatch_scores.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/smart-charging.pdf) · [GitHub](report/smart_charging_report.pdf) · [LaTeX](report/smart_charging_report.tex) · [Centralized comparison](results/centralized_check.csv) · [Plant-level scores](results/dispatch_scores.csv)
 
 How does the ranking of charging schedules depend on the way generation
 emissions are counted? The study uses four day-ahead demand profiles

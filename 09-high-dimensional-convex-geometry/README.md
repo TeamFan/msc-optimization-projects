@@ -1,6 +1,6 @@
 # Isoperimetry and high-dimensional convex geometry
 
-[Report](report/pgmo_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/09-high-dimensional-convex-geometry/report/pgmo_report.pdf) · [LaTeX](report/pgmo_report.tex) · [Simulation](thin_shell_demo.py)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/convex-geometry.pdf) · [GitHub](report/pgmo_report.pdf) · [LaTeX](report/pgmo_report.tex) · [Simulation](thin_shell_demo.py)
 
 How tightly does the length of an isotropic random vector concentrate
 around √n? The PGMO course report connects the thin-shell problem to

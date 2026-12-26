@@ -1,6 +1,6 @@
 # Saddle points of polynomials
 
-[Course review](report/saddle_point_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/08-polynomial-saddle-points/report/saddle_point_report.pdf) · [LaTeX](report/saddle_point_report.tex) · [Numerical examples](results/saddle_point_run.txt)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/polynomial-saddles.pdf) · [GitHub](report/saddle_point_report.pdf) · [LaTeX](report/saddle_point_report.tex) · [Numerical examples](results/saddle_point_run.txt)
 
 The report studies [Nie, Yang and Zhou, *The Saddle Point Problem of
 Polynomials*](https://arxiv.org/abs/1809.01218). The minimizing player

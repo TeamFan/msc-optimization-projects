@@ -1,6 +1,6 @@
 # Stochastic optimization for multinomial logistic regression
 
-[Report](report/stochastic_opt_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/04-stochastic-optimization/report/stochastic_opt_report.pdf) · [LaTeX](report/stochastic_opt_report.tex) · [Training curves](results/curves.csv) · [Paired test results](results/paired_mnist.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/mnist-optimization.pdf) · [GitHub](report/stochastic_opt_report.pdf) · [LaTeX](report/stochastic_opt_report.tex) · [Training curves](results/curves.csv) · [Paired test results](results/paired_mnist.csv)
 
 A bias-free softmax classifier fits a 784 × 10 coefficient matrix on [MNIST](https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.MNIST.html).
 Each method uses the analytic gradient and incorporates the ridge penalty

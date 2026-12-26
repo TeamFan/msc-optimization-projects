@@ -1,6 +1,6 @@
 # Online learning and weighted averages in convex optimization
 
-[Report](report/online_learning_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/05-online-learning/report/online_learning_report.pdf) · [LaTeX](report/online_learning_report.tex) · [Objective bounds](results/bounds.csv) · [Equal sample budgets](results/matched_work.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/online-learning.pdf) · [GitHub](report/online_learning_report.pdf) · [LaTeX](report/online_learning_report.tex) · [Objective bounds](results/bounds.csv) · [Equal sample budgets](results/matched_work.csv)
 
 The oracle evaluates a subgradient between the current decision and the
 weighted mean. A one-step inequality converts linear regret to an objective

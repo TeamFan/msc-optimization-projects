@@ -1,6 +1,6 @@
 # Operations research and home-care routing
 
-[Report](nurse-scheduling/report/nurse_scheduling_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/01-operations-research/nurse-scheduling/report/nurse_scheduling_report.pdf) · [LaTeX](nurse-scheduling/report/nurse_scheduling_report.tex) · [Route calculation](nurse-scheduling/exact_routes.cpp)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/home-care-routing.pdf) · [GitHub](nurse-scheduling/report/nurse_scheduling_report.pdf) · [LaTeX](nurse-scheduling/report/nurse_scheduling_report.tex) · [Route calculation](nurse-scheduling/exact_routes.cpp)
 
 How much can a nurse shorten a shift by choosing when to leave the depot?
 The models minimise the sum of departure-to-return times. Each patient

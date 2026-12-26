@@ -2,7 +2,7 @@
 
 ## Kernel regression across clients
 
-[Report](coding-project/report/coding_project_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/03-cooperative-optimization-learning/coding-project/report/coding_project_report.pdf) · [LaTeX](coding-project/report/coding_project_report.tex) · [Summary measures](coding-project/results/metrics_summary.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/cooperative-kernel-regression.pdf) · [GitHub](coding-project/report/coding_project_report.pdf) · [LaTeX](coding-project/report/coding_project_report.tex) · [Summary measures](coding-project/results/metrics_summary.csv)
 
 A regularized kernel regression problem gives a common objective for
 comparing the information clients exchange. The [course data](coding-project/data/)
@@ -42,7 +42,7 @@ seeds 42–241. Run each command block from the course directory.
 
 ## First-order methods at fixed arithmetic depth
 
-[Course review](paper-review/report/paper_review.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/03-cooperative-optimization-learning/paper-review/report/paper_review.pdf) · [LaTeX](paper-review/report/paper_review.tex) · [Source article](https://arxiv.org/abs/2309.01559)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/quadratic-gradient-methods.pdf) · [GitHub](paper-review/report/paper_review.pdf) · [LaTeX](paper-review/report/paper_review.tex) · [Source article](https://arxiv.org/abs/2309.01559)
 
 The [review project](paper-review/) compares gradient descent and
 acceleration on quadratic objectives. Its arithmetic simulation uses a

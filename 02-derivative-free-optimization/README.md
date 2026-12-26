@@ -1,6 +1,6 @@
 # Constraint handling in CMA-ES
 
-[Report](al-cmaes-project/report/al_cmaes_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/02-derivative-free-optimization/al-cmaes-project/report/al_cmaes_report.pdf) · [LaTeX](al-cmaes-project/report/al_cmaes_report.tex) · [Gradient counts](al-cmaes-project/results/lagrangian_comparison/work.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/al-cma-es.pdf) · [GitHub](al-cmaes-project/report/al_cmaes_report.pdf) · [LaTeX](al-cmaes-project/report/al_cmaes_report.tex) · [Gradient counts](al-cmaes-project/results/lagrangian_comparison/work.csv)
 
 The project compares constraint penalties, augmented Lagrangians and
 an affine surrogate on two smooth problems and one with a kinked

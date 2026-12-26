@@ -1,6 +1,6 @@
 # Risk-sensitive portfolios in a Markov market
 
-[Report](report/risk_sensitive_portfolio_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/07-dynamic-programming/report/risk_sensitive_portfolio_report.pdf) · [LaTeX](report/risk_sensitive_portfolio_report.tex) · [Policy and growth rates](results/risk_sensitive_sweep.csv)
+[Read PDF](https://teamfan.github.io/msc-optimization-projects/risk-sensitive-portfolios.pdf) · [GitHub](report/risk_sensitive_portfolio_report.pdf) · [LaTeX](report/risk_sensitive_portfolio_report.tex) · [Policy and growth rates](results/risk_sensitive_sweep.csv)
 
 How does risk sensitivity change the allocation between a safe asset and
 a risky asset in bull, neutral and bear regimes? The monthly safe
