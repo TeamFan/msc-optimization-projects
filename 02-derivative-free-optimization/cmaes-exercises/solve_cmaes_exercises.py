@@ -418,8 +418,6 @@ def run_case(name: str, objective) -> dict:
         "stop": dict(es.result.stop),
     }
 
-    with (out_dir / "summary.json").open("w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
     return result
 
 
