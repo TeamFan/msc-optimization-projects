@@ -1,0 +1,11 @@
+first,second,gain_pp,lower_pp,upper_pp
+SGD average,SGD last,0.272,0.048,0.5120249999999997
+Adam average,Adam last,0.06899999999999999,-0.053,0.199
+Adagrad average,Adagrad last,-0.021,-0.107,0.063
+SVRG average,SVRG last,-0.065,-0.151,0.017024999999999638
+SGD last,Adagrad last,-0.349,-0.59,-0.11399999999999999
+SGD average,Adagrad average,-0.055999999999999994,-0.22200000000000003,0.109
+Adam last,Adagrad last,-0.053,-0.136,0.021024999999999638
+Adam average,Adagrad average,0.037,-0.043,0.121
+SVRG last,Adagrad last,-0.106,-0.28700000000000003,0.074
+SVRG average,Adagrad average,-0.15,-0.344,0.04002499999999964
