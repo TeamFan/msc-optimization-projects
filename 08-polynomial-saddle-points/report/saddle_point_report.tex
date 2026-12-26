@@ -32,7 +32,7 @@
 }
 \vspace{0.1em}
 
-\section{Introduction}
+\section{Saddle inequalities and feasible sets}
 Let $X \subseteq \R^n$, $Y \subseteq \R^m$, and let $F(x,y)$ be a polynomial. A pair $(x^\ast,y^\ast) \in X \times Y$ is a saddle point if
 \[
 F(x^\ast,y) \leq F(x^\ast,y^\ast) \leq F(x,y^\ast)
@@ -49,7 +49,7 @@ This viewpoint is useful in several settings. In zero-sum games, an equilibrium 
 
 Classical results rely on convexity in $x$, concavity in $y$, and compact convex feasible sets. Polynomial problems need not satisfy these hypotheses; saddle points may fail to exist, stationary points need not be global, and direct elimination is expensive. The computational goal is to find a saddle point when one exists and otherwise certify nonexistence.
 
-\section{Problem and Background}
+\paragraph{Polynomial constraints.}
 The feasible sets are basic semialgebraic sets:
 \[
 X=\{x \in \R^n : g_i(x)=0 \ (i \in E_1^X),\ g_i(x)\ge 0 \ (i \in E_2^X)\},
@@ -85,17 +85,16 @@ obtained from polynomial left inverses of the corresponding constraint matrices.
 \]
 as well as the corresponding complementarity conditions. This converts the saddle-point question into a family of polynomial optimization problems. 
 
-The following concepts appear repeatedly in the later sections.
-\begin{itemize}
-\item \textbf{Semialgebraic set:} a set described by finitely many polynomial equalities and inequalities.
-\item \textbf{KKT relations:} stationarity and complementarity conditions for constrained local optima.
-\item \textbf{Nonsingularity:} an assumption ensuring that the multipliers can be written polynomially in the variables.
-\item \textbf{Genericity:} a property that holds outside an exceptional algebraic set of coefficients.
-\item \textbf{Moment/SOS relaxation:} a semidefinite relaxation built from moment and localizing matrices.
-\item \textbf{Flat truncation:} a rank condition used to detect exactness and extract optimizers.
-\end{itemize}
+For constraints written as $g_i,h_j\ge0$, the minimizer has
+$\lambda_i\ge0$ while the maximizer has $\mu_j\le0$. Equality multipliers
+are free. These signs follow by applying the minimization convention to
+$F$ and $-F$ in turn. The signs and complementary slackness screen
+stationary points before the global comparisons.
 
-Lasserre's hierarchy is the computational tool used to solve these polynomial subproblems. It replaces them with a sequence of semidefinite relaxations; once one relaxation is exact, the true minimizers or maximizers can be extracted.
+Lasserre's hierarchy gives lower bounds for a polynomial minimum. Equality
+of a relaxation value with the optimum is a scalar statement. Extracting a
+representing measure additionally requires structure in the moment matrix,
+which the implementation tests through flat truncation.
 
 \section{Methods}
 The procedure alternates between candidate generation and global verification. Polynomial criticality equations first produce candidate points. Each candidate is then tested by the two one-sided optimization problems from the saddle-point definition. If one test fails, the optimizer of the failed subproblem yields an exclusion inequality, and the refined problem is solved again.
@@ -210,37 +209,24 @@ prevent feasible moment sequences from escaping to infinity and make it possible
 actual minimizers and maximizers after finitely many steps.
 
 \section{Results and Discussion}
-The paper treats saddle-point problems for a polynomial objective over basic semialgebraic sets.
-Its central idea is to represent the Lagrange multipliers by polynomial maps $\lambda(x,y)$ and
-$\mu(x,y)$ when the constraint tuples are nonsingular. This converts the search for saddle points
-into an iterative polynomial optimization procedure: one first solves an upper-level system to obtain
-critical candidates, then checks each candidate through the two global one-sided problems
-$\min_{x\in X}F(x,y^\ast)$ and $\max_{y\in Y}F(x^\ast,y)$, and finally adds exclusion inequalities
-whenever a candidate fails the saddle inequalities. The resulting subproblems are treated by
-Lasserre-type moment relaxations, so the algorithm combines algebraic optimality conditions with
-global semidefinite certification.
-
-\subsection{Results}
+\paragraph{Finite refinement.}
 Let $K_0$ denote the feasible set of the initial upper-level problem and let $S_a$ denote the
 saddle-point set. The first termination statement is explicit: if $K_0\setminus S_a$ is finite, then
-the refinement loop stops after at most $|K_0\setminus S_a|$ iterations. In the generic case, the
+there are at most $|K_0\setminus S_a|$ unsuccessful refinement rounds.
+Each strict violation supplies a valid cut excluding its witness. One
+additional upper solve may be necessary to return a saddle point or to
+detect infeasibility. In the generic case, the
 criticality system has only finitely many complex solutions, and Theorem 3.4 bounds their number by
 a degree-dependent quantity $M$. This yields a uniform upper bound of $M$ on the number of
 refinement steps and shows that the iteration count is controlled by the algebraic complexity of the
 input data.
 
-The semidefinite part of the analysis is also quantitative. For the upper-level problem and for the
-two lower-level verification problems, the paper proves finite convergence of the corresponding
-moment relaxations under its stated conditions. Once the relaxation order is sufficiently large, the
-SDP either becomes infeasible, which certifies that the polynomial problem has no feasible point, or
-satisfies flat truncation, which allows the true optimizer to be extracted from the moment data. The
-numerical examples are consistent with this picture: several saddle-point instances terminate after
-$1$ to $4$ iterations, one example requires $9$ iterations, and several nonexistence cases are
-detected after $3$ or $4$ iterations. Reported running times range from a few seconds to about
-$127$ seconds, while some direct KKT or quantifier-elimination computations in the comparison study
-do not finish within six hours.
+This count presumes exact solutions of the subproblems. The numerical
+implementation caps the order at four and the outer loop at twenty rounds.
+Failure to extract a flat solution by the order limit leaves the saddle
+question open. The code checks the solver status before using a rank test.
 
-\subsection{Numerical illustration}
+\paragraph{Numerical illustration.}
 To test the procedure we implemented it in Python (\texttt{saddle\_point.py}, with the moment
 relaxations in \texttt{polyopt.py}). Moment and localizing matrices are assembled as sparse linear
 maps of the truncated moment vector and the SDPs are solved with Clarabel; dependent rows of the
@@ -248,10 +234,11 @@ localizing equalities are removed before solving, since interior-point solvers n
 Flatness is tested with a relative rank tolerance of $10^{-4}$ and minimizers are extracted with the
 Henrion--Lasserre algorithm. The multiplier maps are those of the simplex,
 $\lambda_0=x^\top\nabla_xF$, $\lambda_i=\partial_{x_i}F-x^\top\nabla_xF$, and of the interval
-$\{1-x^2\ge0\}$, $\lambda=-xF'(x)/2$. Because the KKT set usually contains a continuum of points with
-the same value of $F$, the upper-level objective is perturbed by a small generic linear term
-($10^{-2}c^\top(x,y)$ with random $c$) so that the relaxation has a unique, flat minimizer; every
-cut remains valid because it holds at all saddle points.
+$\{1-x^2\ge0\}$, $\lambda=-xF'(x)/2$. A linear perturbation
+$10^{-2}c^\top(x,y)$ with seed zero breaks ties in the upper objective.
+The lower problems retain the original objective. The perturbation can
+influence which candidate appears first, while every cut continues to
+hold at every saddle point.
 
 \begin{center}
 \begin{tabular}{p{0.38\linewidth}p{0.54\linewidth}}
@@ -269,33 +256,30 @@ exists ($\min\max=1>0=\max\min$)\\
 \end{tabular}
 \end{center}
 
-For Example 6.1(i) the computed $y^\ast$ differs from the point $(\tfrac14,\tfrac12,\tfrac14)$
-reported in the paper, but both are saddle partners of $x^\ast$: $F(x^\ast,y)=y_2(1-y_2)$ is maximized by
-every $y\in\Delta_3$ with $y_2=\tfrac12$, and for any such $y$,
-$F(x,y)-\tfrac14=x_1x_2+x_2x_3+x_3y_1+x_1y_3\ge0$ on $\Delta_3$ with equality at $x^\ast$. The
-saddle-point set is therefore the segment $\{x^\ast\}\times\{y\in\Delta_3:\ y_2=\tfrac12\}$, and the
-algorithm returns one of its points. The whole run takes about 15 seconds.
+\section{Exact solutions of the three examples}
+In the simplex example set $x^*=(0,1,0)$. Then
+$F(x^*,y)=y_2(1-y_2)$, so the maximizing responses have $y_2=1/2$.
+For each such response,
+\[
+ F(x,y)-1/4=x_2(x_1+x_3)+x_3y_1+x_1y_3\ge0 .
+\]
+This proves sufficiency. To establish necessity, fix
+$\bar y=(1/4,1/2,1/4)$. Every saddle strategy $x$ must secure the
+value $1/4$ even against $\bar y$. The right-hand side is then at
+least $(x_1+x_3)/4$, forcing $x=x^*$. Thus the full saddle set is
+$\{x^*\}\times\{y\in\Delta_3:y_2=1/2\}$. A single extracted atom
+represents only one point of this segment.
 
-\subsection{Discussion}
-The main conceptual strength of the method is that it separates local algebraic structure from global
-saddle-point verification. The polynomial system built from $\lambda(x,y)$ and $\mu(x,y)$ supplies a
-finite candidate set under generic assumptions, but a candidate is accepted only after the two
-global optimization problems confirm the saddle inequalities. In this sense, the procedure goes
-beyond a stationary-point test: it does not merely list critical points, but distinguishes genuine
-saddle points from false candidates. The exclusion inequalities are important for the same reason,
-because each failed verification step contributes new information to the next upper-level problem
-instead of restarting the computation from the beginning.
+For $F=xy+x^2-y^2$, the inequalities
+$F(0,y)=-y^2\le0\le x^2=F(x,0)$ certify the origin. Strictness
+away from zero in both slices gives uniqueness. The third problem
+has a different obstruction. For $F=(x-y)^2$, choosing $x=y$ gives
+$\max_y\min_x F=0$, whereas maximizing over the two endpoints in $y$
+gives $(1+|x|)^2$, with minimum one. The gap of one rules out any
+saddle pair independently of numerical infeasibility tolerances.
 
-The limitations are tied to the same algebraic framework. The cleanest formulation depends on
-nonsingularity, since otherwise the multiplier maps need not admit a uniform polynomial
-representation in $(x,y)$, and the upper-level description becomes less direct. The convergence
-results for the moment relaxations also rely on the assumptions stated in the paper, and the
-computed optimizers remain numerical outputs of semidefinite solvers, so their accuracy is bounded
-by solver tolerances. Moreover, the degree-based bound $M$ is mainly a worst-case estimate and does
-not settle the overall complexity of the refinement process, especially in non-generic situations
-where infinitely many non-saddle critical points may arise. These limitations also indicate the most
-natural extensions: sharper iteration bounds, stronger treatment of degenerate cases, and broader
-applications to polynomial zero-sum games, robust min-max models, and related semialgebraic
-saddle-point problems.
-
+The examples isolate three outcomes of the same verification procedure:
+a segment of optimal strategies, an isolated optimum and incompatible
+one-sided values. The first example also explains why uniqueness of a
+numerically extracted atom says little about uniqueness in the game.
 \end{document}
