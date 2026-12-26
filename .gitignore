@@ -28,3 +28,11 @@ outcmaes*
 /01-operations-research/**/gantt_*.png
 /01-operations-research/**/route_map_*.png
 /01-operations-research/nurse-scheduling/exact_routes
+
+# CMA-ES diagnostics outside the report
+/02-derivative-free-optimization/cmaes-exercises/results/f_*/logplot_*.png
+/02-derivative-free-optimization/al-cmaes-project/results/alcmaes_comparison/part1_baseline/02_al_dynamics.png
+/02-derivative-free-optimization/al-cmaes-project/results/alcmaes_comparison/part1_baseline/07_2d_trajectory.png
+/02-derivative-free-optimization/al-cmaes-project/results/alcmaes_comparison/part3_nonsmooth/05_ecdf.png
+/02-derivative-free-optimization/al-cmaes-project/results/lagrangian_comparison/case_a_convex/03_comparison.png
+/02-derivative-free-optimization/al-cmaes-project/results/lagrangian_comparison/case_b_nonconvex/0[123457]_*.png
