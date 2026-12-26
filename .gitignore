@@ -43,3 +43,8 @@ outcmaes*
 /03-cooperative-optimization-learning/paper-review/results/paper/paper_depth_consumed_vs_error.pdf
 /03-cooperative-optimization-learning/paper-review/results/paper/paper_figure2_he_agd_trajectories.pdf
 /03-cooperative-optimization-learning/paper-review/results/paper/paper_figure3_gd_agd_boxplots.pdf
+
+# Local MNIST training charts
+/04-stochastic-optimization/results/*_comparison.png
+/04-stochastic-optimization/results/generalization_gap.png
+/04-stochastic-optimization/results/gradient_norm.png
