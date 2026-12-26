@@ -23,3 +23,8 @@ venv/
 05-online-learning/results/*_history.csv
 outcmaes/
 outcmaes*
+
+# Per-solve route maps, charts and local binary
+/01-operations-research/**/gantt_*.png
+/01-operations-research/**/route_map_*.png
+/01-operations-research/nurse-scheduling/exact_routes
