@@ -1,0 +1,101 @@
+\section{A fixed budget on the official test split}
+\label{sec:test}
+
+\subsection{Shared randomization and variance reduction}
+The validation runs combine three differences. The learning rates,
+sample orders and stopping epochs all vary. For a controlled comparison,
+we keep the selected learning rates and zero penalty, use all 60,000
+training images, and fix the number of example gradients at 1.8 million
+per run. We draw the initial entries of $W$ uniformly from
+$[-1/28,1/28]$. Within each of ten seeds (42--51), all methods
+use the same initial values and the same sequence of permutations.
+Each pass contains 937 batches of size 64 and a final batch of 32.
+
+For SGD, Adam and Adagrad, 30 shuffled passes exhaust the budget.
+We compare the final weights with the mean of all weights after
+updates in passes 16 through 30. Averaging follows the idea of
+\href{https://doi.org/10.1137/0330046}{Polyak and Juditsky (1992)}.
+Here the step sizes are fixed and the average excludes the early
+part of the trajectory. Convexity bounds the loss at the mean by
+the corresponding mean loss. It gives no ordering of the two
+classification accuracies.
+
+A second way to reduce variation is to change the gradient estimator.
+We use the control variate of
+\href{https://proceedings.neurips.cc/paper/2013/hash/ac1dd209cbcc5e5d1c6e28598e8cbbe8-Abstract.html}{Johnson and Zhang (2013)}
+in a shuffled SVRG loop. At the start of each pass, save a snapshot
+$\widetilde W$, its full gradient and the $60{,}000\times 10$ matrix
+of probability residuals. The update uses
+\[
+ g_B(W)-g_B(\widetilde W)+\nabla F_0(\widetilde W),
+ \qquad
+ g_B(W)=\frac{X_B^\top(P_B(W)-Y_B)}{|B|}.
+\]
+For a fixed pair of weight matrices and a fresh uniform subset, the
+mean of this expression is $\nabla F_0(W)$. Applying the sampling
+variance formula to $G_i(W)-G_i(\widetilde W)$ shows why the
+estimator can have small variance near the snapshot. Since each
+loss has gradient Lipschitz constant at most $\|x_i\|_2^2/2$,
+the variance is bounded above by
+\[
+ \frac{n-b}{4b(n-1)}
+ \left(\frac1n\sum_i\|x_i\|_2^4\right)
+ \|W-\widetilde W\|_F^2.
+\]
+The bound is zero at the snapshot. For reshuffled updates the next
+batch depends on the preceding draws, as in Section~2.2.
+
+The
+cached residuals allow a single feature product for their difference.
+Each outer iteration costs one full pass for the snapshot and one
+for the updates. We use the SGD step size and the first 15 permutations,
+averaging the updates from passes 8 through 15 for the averaged output.
+This accounts for example gradients, while the storage and arithmetic
+costs of the methods differ.
+
+\subsection{Test accuracy and sensitivity to the last batches}
+We fit every model before loading the test labels. Table~\ref{tab:paired}
+reports means across training seeds on the same 10,000 images. For
+each contrast we draw ten seed indices and 10,000 image indices with
+replacement, independently across the two axes and jointly across the
+two methods. The 2.5th and 97.5th percentiles of 10,000 replicate means
+give a paired interval. It describes variation in optimization and
+the test sample conditional on the training set. The intervals are
+pointwise across the reported comparisons.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Test accuracy in percent (mean and seed standard deviation),
+paired effect of averaging in percentage points, and mean cross-entropy.
+The last two columns give loss at the final and averaged weights.}
+\label{tab:paired}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccrr@{}}
+\toprule
+Method & Final & Averaged & Change [95\% interval] & Final CE & Avg. CE\\
+\midrule
+SGD     & $92.346\pm.258$ & $92.618\pm.029$ & $+.272\ [ .048, .512]$ & .2830 & .2712\\
+Adam    & $92.642\pm.059$ & $92.711\pm.030$ & $+.069\ [-.053, .199]$ & .2738 & .2690\\
+Adagrad & $92.695\pm.048$ & $92.674\pm.019$ & $-.021\ [-.107, .063]$ & .2733 & .2709\\
+SVRG    & $92.589\pm.020$ & $92.524\pm.016$ & $-.065\ [-.151, .017]$ & .2708 & .2714\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Averaging has its largest effect on SGD. Across seeds the final
+accuracy ranges from 91.91\% to 92.63\%, compared with 92.57\% to
+92.67\% after averaging. Relative to Adagrad the mean difference for
+SGD narrows from $-0.349$ percentage points ($[-0.590,-0.114]$)
+to $-0.056$ ($[-0.222,0.109]$) when both methods use their averages.
+The averaged Adam model has the lowest mean cross-entropy. Its mean
+accuracy exceeds that of averaged Adagrad by 0.037 percentage points,
+with a paired interval of $[-0.043,0.121]$.
+
+The SVRG endpoint has low variation across initializations and batch
+orders, but computing the snapshots leaves only half as many update
+passes. Its mean test accuracy lies below both adaptive endpoints.
+Within this budget, averaging is a practical way to stabilize SGD
+while retaining all its updates. For a short run to a validation
+target, Adagrad reaches the target earliest. The preferred procedure
+therefore depends on whether the objective is early progress or
+accuracy after a full training budget.

@@ -1,45 +1,65 @@
-# Stochastic Optimization — SGD, Adagrad and Adam for Multinomial Logistic Regression
+# Stochastic optimization for multinomial logistic regression
 
-Course project comparing stochastic first-order methods on the
-L2-regularised multinomial logistic regression problem
+[Course paper](report/stochastic_opt_report.pdf) · [Training curves](results/curves.csv) · [Official test results](results/paired_mnist.csv)
 
-$$F_\alpha(W)=\frac1N\sum_{i=1}^N \ell_{\mathrm{CE}}(W x_i, y_i)+\frac{\alpha}{2}\|W\|_F^2,\qquad W\in\mathbb{R}^{10\times 784},$$
+A bias-free softmax classifier fits a 784 × 10 coefficient matrix on MNIST.
+Each method uses the analytic gradient and incorporates the ridge penalty
+before computing any adaptive moments.
 
-on MNIST (48 000 training / 12 000 validation images).
+## Validation and stopping
 
-## Implementation
+The model selection split has 48,000 training and 12,000 validation images.
+The 65 coarse and 75 fine trials all reached their respective budgets of
+15 and 30 epochs. A separate validation run retains the first best checkpoint
+and stops after eleven consecutive epochs without a higher score.
 
-`stochastic_opt_code.py` is self-contained:
+| Method | Step size | Penalty | Best validation accuracy | Epoch | First epoch at 91.5% |
+|---|---:|---:|---:|---:|---:|
+| SGD | 0.31623 | 0 | 91.69% | 38 | 5 |
+| Adam | 0.001 | 0 | 91.99% | 19 | 6 |
+| Adagrad | 0.1 | 0 | 92.08% | 20 | 2 |
 
-* the cross-entropy gradient is computed in closed form,
-  `∇W = (softmax(XWᵀ) − Y)ᵀ X / B`, instead of autograd;
-* SGD, Adagrad and Adam (with bias correction) are implemented from scratch,
-  each adding the ridge term `αW` to the stochastic gradient;
-* **two-stage hyper-parameter search** for every optimizer — a coarse
-  log-grid over (learning rate, α) with 15 epochs and objective-based early
-  stopping, then a finer grid around the coarse winner with 30 epochs;
-* **final training** (≤ 100 epochs, validation early stopping with patience
-  10) with the selected hyper-parameters, followed by the comparison plots.
+## Test experiment
 
-All random sources (PyTorch, NumPy, data split and loader shuffling) are
-seeded with 42.
+All methods start from identical weights within each seed and use the same
+shuffle stream. Each fit processes 1.8 million example gradients on the full
+60,000-image training set. SVRG uses half the passes for snapshots. The
+[paired contrasts](results/paired_differences.csv) resample both seeds and
+the 10,000 test images.
+
+| Method | Final test accuracy | Averaged test accuracy | Averaged cross-entropy |
+|---|---:|---:|---:|
+| SGD | 92.346% | 92.618% | 0.2712 |
+| Adam | 92.642% | 92.711% | 0.2690 |
+| Adagrad | 92.695% | 92.674% | 0.2709 |
+| SVRG | 92.589% | 92.524% | 0.2714 |
+
+Averaging raises mean SGD accuracy by 0.272 percentage points across seeds
+42–51. Its seed standard deviation falls from 0.258 to 0.029 points.
+The paired interval for averaged Adam minus averaged Adagrad is
+[−0.043, 0.121] points.
+
+## Reproduction
+
+From this directory, use the dependencies in [requirements.txt](../requirements.txt).
+The first command downloads the MNIST archives to `data/MNIST/raw` and
+runs model selection. The NumPy programs also accept `--raw PATH` pointing
+to those four compressed IDX files.
 
 ```bash
-python stochastic_opt_code.py   # downloads MNIST to ./data, writes results/
+python stochastic_opt_code.py
+python numpy_training.py
+python paired_mnist.py
+python -m unittest test_mnist
+python curves.py
+cd report
+latexmk -pdf stochastic_opt_report.tex
 ```
 
-The full run takes about 10 minutes on a laptop CPU.
-
-## Results
-
-| Optimizer | learning rate | α | best validation accuracy | best epoch |
-|---|---|---|---|---|
-| SGD | 0.316 | 0 | 91.69 % | 38 |
-| Adam | 1e-3 | 0 | 91.99 % | 19 |
-| Adagrad | 0.1 | 0 | 92.08 % | 20 |
-
-Adaptive methods reach the same accuracy plateau in roughly half the epochs
-of tuned SGD; with this model capacity the selected ridge parameter is 0 for
-all three methods. The JSON files in `results/` contain the full tuning
-history and per-epoch training curves; the report is
-[`report/stochastic_opt_report.pdf`](report/stochastic_opt_report.pdf).
+`numpy_training.py` compares the recorded trials with a single-precision
+CPU implementation. It follows the small-array [permutation](https://github.com/pytorch/pytorch/blob/main/aten/src/ATen/native/TensorFactories.cpp)
+and [sampler](https://github.com/pytorch/pytorch/blob/main/torch/utils/data/sampler.py)
+conventions. Five large-step trials give different counts in the two
+implementations. All grid winners and the 110 training and validation
+accuracy pairs agree. `curves.py` reads the recorded training JSON by
+default and accepts another run through `--source`.

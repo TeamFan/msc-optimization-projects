@@ -1,0 +1,31 @@
+\definecolor{batchblue}{HTML}{275882}
+\definecolor{batchred}{HTML}{B04220}
+\definecolor{batchgreen}{HTML}{00715A}
+\pgfplotsset{mnist/.style={
+  width=.98\linewidth,height=.74\linewidth,
+  grid=major,grid style={black!10},axis line style={black!45},
+  tick style={black!55},tick label style={font=\scriptsize},
+  label style={font=\small},legend style={font=\scriptsize,draw=none,
+    fill=white,fill opacity=.9,text opacity=1,inner sep=2pt},
+  legend pos=north east,unbounded coords=jump,filter discard warning=false,
+  scaled ticks=false,xlabel=Epoch,xmin=1,xmax=50,
+  tick align=outside,major tick length=2pt
+}}
+\newcommand{\mnistcurve}[2]{%
+\begin{tikzpicture}
+\begin{axis}[mnist,#2]
+\addplot[batchblue,thick] table[col sep=comma,x=Epoch,y=SGD#1]{../results/curves.csv};
+\addplot[batchred,thick,dashed] table[col sep=comma,x=Epoch,y=Adam#1]{../results/curves.csv};
+\addplot[batchgreen,thick,densely dotted] table[col sep=comma,x=Epoch,y=Adagrad#1]{../results/curves.csv};
+\legend{SGD,Adam,Adagrad}
+\end{axis}
+\end{tikzpicture}}
+\newcommand{\mnisttime}{%
+\begin{tikzpicture}
+\begin{axis}[mnist,xmin=0,xmax=42,xlabel=Seconds,ylabel={Validation accuracy (\%)},legend pos=south east]
+\addplot[batchblue,thick] table[col sep=comma,x=SGDTime,y=SGDVal]{../results/curves.csv};
+\addplot[batchred,thick,dashed] table[col sep=comma,x=AdamTime,y=AdamVal]{../results/curves.csv};
+\addplot[batchgreen,thick,densely dotted] table[col sep=comma,x=AdagradTime,y=AdagradVal]{../results/curves.csv};
+\legend{SGD,Adam,Adagrad}
+\end{axis}
+\end{tikzpicture}}
