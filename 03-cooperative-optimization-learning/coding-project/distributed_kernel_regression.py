@@ -8,14 +8,18 @@ import zlib
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
 
-
-matplotlib.rc("font", family="sans-serif", size=12)
-matplotlib.rcParams["pdf.fonttype"] = 42
-matplotlib.rcParams["ps.fonttype"] = 42
+try:
+    import matplotlib
+    import matplotlib.pyplot as plt
+except ModuleNotFoundError:
+    if __name__ == "__main__":
+        raise
+else:
+    matplotlib.rc("font", family="sans-serif", size=12)
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    matplotlib.rcParams["ps.fonttype"] = 42
 
 # Numerical tolerance used for residual-based sanity checks.
 RESIDUAL_TOL = 1e-8
@@ -490,6 +494,19 @@ def run_dgd_directed_lossy_async(
     return {"gaps": gaps, "x_final": x}
 
 
+def directed_weights() -> np.ndarray:
+    return np.array(
+        [
+            [0.60, 0.40, 0.00, 0.00, 0.00],
+            [0.00, 0.65, 0.35, 0.00, 0.00],
+            [0.00, 0.00, 0.55, 0.45, 0.00],
+            [0.00, 0.00, 0.00, 0.70, 0.30],
+            [0.40, 0.00, 0.20, 0.00, 0.40],
+        ],
+        dtype=float,
+    )
+
+
 #Construct a genuinely non-doubly-stochastic strongly connected directed column-stochastic matrix.
 def build_directed_col_stochastic(n_agents: int) -> np.ndarray:
     out_neighbors = {}
@@ -682,7 +699,13 @@ def run_scaffold(
     return {"gaps": gaps, "steps": steps, "alpha_final": x_global}
 
 
-#Run differentially private DGD with Laplacian message noise.
+# Nominal Laplace scales for the noisy DGD experiment.
+def noise_schedule(k, eps):
+    """Step, consensus weight and baseline Laplace scale, indexed from one."""
+    return (0.002 / (1.0 + 0.001*k), 1.0 / (1.0 + 0.001*k**0.9),
+            (0.01/eps)*(1.0 + 0.001*k**0.1))
+
+
 def run_dp_dgd(
     h_list: List[np.ndarray],
     b_list: List[np.ndarray],
@@ -711,9 +734,7 @@ def run_dp_dgd(
     w_diag = np.diag(w)
     w_off = w - np.diag(w_diag)
     for k in range(1, iters + 1):
-        alpha_k = 0.002 / (1.0 + 0.001 * k)
-        gamma_k = 1.0 / (1.0 + 0.001 * (k ** 0.9))
-        nu_k = (0.01 / eps) * (1.0 + 0.001 * (k ** 0.1))
+        alpha_k, gamma_k, nu_k = noise_schedule(k, eps)
         b_scale = nu_k
         sum_alpha_over_nu += alpha_k / nu_k
         sum_alpha2_over_gamma += (alpha_k ** 2) / gamma_k
@@ -1231,16 +1252,7 @@ def main() -> None:
         save_figure(p)
         figure_paths.append(p)
 
-        w_directed_row = np.array(
-            [
-                [0.60, 0.40, 0.00, 0.00, 0.00],
-                [0.00, 0.65, 0.35, 0.00, 0.00],
-                [0.00, 0.00, 0.55, 0.45, 0.00],
-                [0.00, 0.00, 0.00, 0.70, 0.30],
-                [0.40, 0.00, 0.20, 0.00, 0.40],
-            ],
-            dtype=float,
-        )
+        w_directed_row = directed_weights()
         c_directed_col = build_directed_col_stochastic(n_agents)
 
         res_directed_clean = run_dgd(

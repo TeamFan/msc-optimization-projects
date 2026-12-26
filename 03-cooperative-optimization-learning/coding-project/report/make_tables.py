@@ -73,21 +73,22 @@ def part1_problem():
     return h_list, b_list
 
 
-def gradient_tracking_operator(h_list, w: np.ndarray, eta: float) -> np.ndarray:
+def gradient_tracking_operator(h_list, w: np.ndarray, eta: float, tracker=None) -> np.ndarray:
     """Linear map (x, g) -> (x+, g+) of gradient tracking on quadratic local costs.
 
-    x+ = W x - eta g,   g+ = W g + H x+ - H x   with H = blkdiag(H_i).
+    x+ = W x - eta g,   g+ = C g + H x+ - H x   with H = blkdiag(H_i).
     """
     a, m = len(h_list), h_list[0].shape[0]
     wk = np.kron(w, np.eye(m))
+    ck = wk if tracker is None else np.kron(tracker, np.eye(m))
     hb = np.zeros((a * m, a * m))
     for i, h in enumerate(h_list):
         hb[i * m:(i + 1) * m, i * m:(i + 1) * m] = h
     eye = np.eye(a * m)
-    return np.block([[wk, -eta * eye], [hb @ wk - hb, wk - eta * hb]])
+    return np.block([[wk, -eta * eye], [hb @ wk - hb, ck - eta * hb]])
 
 
-def reduced_spectral_radius(h_list, w: np.ndarray, eta: float) -> float:
+def reduced_spectral_radius(h_list, w: np.ndarray, eta: float, tracker=None) -> float:
     """Spectral radius of the GT map restricted to its invariant subspace.
 
     The quantity sum_i (g_i - H_i x_i) is conserved, which gives m unit
@@ -95,7 +96,7 @@ def reduced_spectral_radius(h_list, w: np.ndarray, eta: float) -> float:
     {sum_i (g_i - H_i x_i) = 0}, which is invariant.
     """
     a, m = len(h_list), h_list[0].shape[0]
-    t = gradient_tracking_operator(h_list, w, eta)
+    t = gradient_tracking_operator(h_list, w, eta, tracker)
     ones = np.kron(np.ones((1, a)), np.eye(m))
     hb_rows = np.hstack(list(h_list))  # sum_i H_i x_i
     left = np.hstack([-hb_rows, ones])  # conserved linear functionals (m x 2am)
@@ -182,10 +183,10 @@ TABLE_SETUP = r"""\begin{table}[!t]
 \toprule
 Block & Data and model & Settings and metrics \\
 \midrule
-Global & RBF kernel $k(x,z)=\exp(-(x-z)^2)$, Nystrom rank $m$, and coefficient vector $\alpha\in\mathbb{R}^m$. & Shared constants are $\sigma=\num{0.5}$, $\nu=\num{1}$, and seed $\num{42}$. The centralized reference solves $(\sigma^2K_{mm}+K_{nm}^\top K_{nm}+\nu I)\alpha^\star=K_{nm}^\top y$. \\
+Global & RBF kernel $k(x,z)=\exp(-(x-z)^2)$, Nyström rank $m$, and coefficient vector $\alpha\in\mathbb{R}^m$. & Shared constants are $\sigma=\num{0.5}$, $\nu=\num{1}$, and seed $\num{42}$. The centralized reference solves $(\sigma^2K_{mm}+K_{nm}^\top K_{nm}+\nu I)\alpha^\star=K_{nm}^\top y$. \\
 Part I & First dataset; the first $n=\num{100}$ samples are split sequentially across $a=\num{5}$ agents, with $20$ points per agent and $m=\num{10}$ landmarks. & Line, small-world, and complete graphs are tested. The main metric is $\frac{1}{a}\sum_i \lVert \alpha_i^t-\alpha^\star\rVert_2$. The large-$n$ study keeps $m=\lceil \sqrt{n}\rceil$ and a fixed $200$-iteration DGD budget up to $n=\num{30000}$. \\
 Part II & Second dataset; five client datasets $(X_i,Y_i)$ of size $20$, with a uniform landmark grid on $[-1,1]$ of size $10$. & FedAvg uses $B\in\{20,15\}$, $C\in\{5,3\}$, and $E\in\{1,5,50\}$ under constant or diminishing rates. The metric is $F(\alpha_t)-F(\alpha^\star)$; SCAFFOLD reuses the same client splits. \\
-Part III & First dataset; baseline $(n,m,a)=(100,10,5)$ and larger-scale setting $(1000,33,100)$. & DP-DGD is evaluated for $\epsilon\in\{0.1,1,10\}$ using the theorem-aligned schedules from the course notes and the DP paper. The reported metric is the mean optimality gap, together with finite-horizon privacy audits. \\
+Part III & First dataset; baseline $(n,m,a)=(100,10,5)$ and larger-scale setting $(1000,33,100)$. & The sweep varies the nominal noise parameter $\epsilon\in\{0.1,1,10\}$. The transcript budget for one changed label is evaluated separately. \\
 \bottomrule
 \end{tabularx}
 \end{table}"""
@@ -195,13 +196,13 @@ def table_theory(c: dict, df: pd.DataFrame) -> str:
     ref = metric_row(df, "part3", "DGD_non_private", graph="line")
     dp1 = metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0")
     rows = [
-        rf"DGD & Smooth bound $O(1/L)$. & $\eta_{{\mathrm{{DGD}}}}=0.2/L_{{\max}}$. & $L_{{\max}}=\num{{{fmt(c['lmax'], 6)}}}$ and $\eta_{{\mathrm{{DGD}}}}=\num{{{fmt(c['eta_dgd'], 6)}}}<2/L_{{\max}}=\num{{{fmt(c['bound_dgd'], 6)}}}$; the baseline run is stable on all three undirected graphs. \\",
+        rf"DGD & Lazy mixing. & $\eta_{{\mathrm{{DGD}}}}=0.2/L_{{\max}}$. & $L_{{\max}}=\num{{{fmt(c['lmax'], 6)}}}$ and $\eta_{{\mathrm{{DGD}}}}=\num{{{fmt(c['eta_dgd'], 6)}}}<2/L_{{\max}}=\num{{{fmt(c['bound_dgd'], 6)}}}$; the chosen step also satisfies $\eta<1/L_{{\max}}$ for lazy mixing. \\",
         rf"GT & Spectral-radius test. & $\eta_{{\mathrm{{GT}}}}=0.6/L_{{\max}}$. & $\rho(T(\eta_{{\mathrm{{GT}}}}))=\num{{{fmt(c['rho_gt'], 6)}}}<1$, with a scanned threshold near $\num{{{fmt(c['alpha_gt_max'], 6)}}}$; the method remains accurate across graph topologies. \\",
         rf"Dual & Dual-ascent bound. & $\eta_{{\mathrm{{dual}}}}=0.9\cdot 2\mu_{{\min}}/\sigma_{{\max}}(A)^2$. & $\mu_{{\min}}=\num{{{fmt(c['mmin'], 6)}}}$, $\sigma_{{\max}}(A)=\num{{{fmt(c['sigma_max_a'], 6)}}}$, and $\eta_{{\mathrm{{dual}}}}=\num{{{fmt(c['eta_dual'], 6)}}}<\num{{{fmt(c['bound_dual'], 6)}}}$; the line-graph gap reaches the \num{{1e-6}} range. \\",
         r"ADMM & Positive-penalty condition. & $\beta\in\{0.1,1,10,100\}$. & All tested penalties are admissible; $\beta=1$ and $\beta=10$ are the fastest practical choices. \\",
-        rf"FedAvg & Smooth SGD bound. & $\eta_0=\num{{{fmt(c['eta_fed'], 4)}}}$ and $\eta_t=0.002/(1+0.01t)$. & $L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['l_part2'], 6)}}}$ and $\eta_0<2/L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['bound_fed'], 6)}}}$; $E=50$ gives the best final error in both learning-rate schedules. \\",
-        r"SCAFFOLD & Control-variate correction. & Constant local rate $\eta=\num{2e-3}$, matched to FedAvg. & With the same local rate, the corrected runs outperform FedAvg at $E=50$ for both $C=5$ and $C=3$. \\",
-        rf"DP-DGD & Summability conditions. & $\alpha_k=\frac{{0.002}}{{1+0.001k}}$, $\gamma_k=\frac{{1}}{{1+0.001k^{{0.9}}}}$, $\nu_k=\frac{{0.01}}{{\epsilon}}\bigl(1+0.001k^{{0.1}}\bigr)$. & On $3000$ steps, $\sum \alpha_k^2/\gamma_k=\num{{{fmt(ref.sum_alpha2_over_gamma, 6)}}}$ and $\sum \alpha_k/\nu_k|_{{\epsilon=1}}=\num{{{fmt(dp1.sum_alpha_over_nu, 6)}}}$; smaller $\epsilon$ yields larger final gaps. \\",
+        rf"FedAvg & Full-batch bound. & $\eta_0=\num{{{fmt(c['eta_fed'], 4)}}}$ and $\eta_t=0.002/(1+0.01t)$. & $L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['l_part2'], 6)}}}$ and $\eta_0<2/L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['bound_fed'], 6)}}}$; $E=50$ gives the best final error in both learning-rate schedules. \\",
+        r"SCAFFOLD & Control-variate correction. & Constant local rate $\eta=\num{2e-3}$, matched to FedAvg. & At $E=50$ the matched client experiment compares both methods on identical full batches. \\",
+        rf"DP-DGD & Noise schedules. & $\alpha_k=\frac{{0.002}}{{1+0.001k}}$, $\gamma_k=\frac{{1}}{{1+0.001k^{{0.9}}}}$, $\nu_k=\frac{{0.01}}{{\epsilon}}\bigl(1+0.001k^{{0.1}}\bigr)$. & On $3000$ steps, $\sum \alpha_k^2/\gamma_k=\num{{{fmt(ref.sum_alpha2_over_gamma, 6)}}}$ and $\sum \alpha_k/\nu_k|_{{\epsilon=1}}=\num{{{fmt(dp1.sum_alpha_over_nu, 6)}}}$; smaller $\epsilon$ yields larger final gaps. \\",
     ]
     head = [
         r"\begin{table}[!htb]",
@@ -209,7 +210,7 @@ def table_theory(c: dict, df: pd.DataFrame) -> str:
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.02}",
         r"\setlength{\tabcolsep}{3.2pt}",
-        r"\caption{Parameter choices and checks; lecture-note bounds are used except for the DP schedule, which follows Wang--Nedic Theorem~2(3).}",
+        r"\caption{Parameter choices, stability tests and noise schedules.}",
         r"\label{tab:theory}",
         r"\begin{tabularx}{\linewidth}{@{}L{0.10\linewidth}L{0.18\linewidth}L{0.23\linewidth}Y@{}}",
         r"\toprule",
@@ -237,11 +238,11 @@ def table_results(df: pd.DataFrame) -> str:
         ("Part II", r"SCAFFOLD $(20,5,50)$", metric_row(df, "part2", "SCAFFOLD", B="20.0", Csel="5.0", E="50.0", graph="cloud"), "Obj."),
         ("Part II", r"SCAFFOLD $(20,3,50)$", metric_row(df, "part2", "SCAFFOLD", B="20.0", Csel="3.0", E="50.0", graph="cloud"), "Obj."),
         ("Part III", "Non-private DGD", metric_row(df, "part3", "DGD_non_private", graph="line"), "Gap"),
-        ("Part III", r"DP-DGD, $\epsilon=10$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
-        ("Part III", r"DP-DGD, $\epsilon=1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0"), "Gap"),
-        ("Part III", r"DP-DGD, $\epsilon=0.1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="0.1"), "Gap"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0"), "Gap"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=0.1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="0.1"), "Gap"),
         ("Part III ext.", "Non-private DGD", metric_row(df, "part3_optional", "DGD_non_private", graph="line"), "Gap"),
-        ("Part III ext.", r"DP-DGD, $\epsilon=10$", metric_row(df, "part3_optional", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
+        ("Part III ext.", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3_optional", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
     ]
     lines = [
         r"\begin{table}[!htb]",
