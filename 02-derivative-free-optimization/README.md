@@ -45,6 +45,11 @@ starting points, solutions and stopping criteria.
   and 320 each yield four successes in five Rastrigin runs. Mean cost
   rises from 22,881 to 31,041 evaluations.
 
+The [convergence traces](cmaes-exercises/results/q6_elli_vs_ellirot_fbest.png),
+[evaluation counts](cmaes-exercises/results/q7/q7_evals_comparison.png)
+and [success frequencies](cmaes-exercises/results/q9/q9_success_probability.png)
+plot the same runs.
+
 ```bash
 (cd cmaes-exercises && python solve_cmaes_exercises.py)
 ```
