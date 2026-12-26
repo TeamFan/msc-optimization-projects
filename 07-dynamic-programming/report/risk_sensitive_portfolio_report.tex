@@ -26,7 +26,7 @@
 \maketitle
 \thispagestyle{empty}
 
-\section{Model Primitives}
+\section{Regimes, returns and admissible portfolios}
 
 At each date an investor observes a regime $X_t=x$ before choosing portfolio
 weights $a_t\in A\subset\mathbb R^m$. The finite Markov chain has transition
@@ -54,7 +54,16 @@ a risky weight for each regime. The additive examples isolate the effect of
 the reference state, periodicity and policy improvement on the algorithms
 used to compute long-run growth.
 
-\section{The Risk-Averse Problem ($\gamma>0$)}
+For a single asset, $a=0$ gives the constant log return $r$ in every
+regime and $a=1$ puts all wealth in the risky asset. Borrowing at the
+risk-free rate corresponds to $a>1$. If $z_{\min}<e^r$ is the smallest
+possible risky return, the upper endpoint of the allocation interval
+must then satisfy $a_{\max}<e^r/(e^r-z_{\min})$ to exclude ruin.
+The bound is strict because both log growth and negative moments become
+singular at zero wealth. It also explains why a numerical return grid
+and a continuous return law can give different admissible portfolios.
+
+\section{Risk aversion and the change of measure ($\gamma>0$)}
 
 The objective is to find a policy $\pi$ that maximizes the risk-adjusted long-run growth rate
 \begin{equation}\label{eq:criterion}
@@ -120,7 +129,15 @@ value by zero changes the result by at most $\|h\|_\infty$. Division by
 $k$ therefore bounds long-run growth between $m$ and $M$. A greedy policy
 at an eigenfunction attains the eigenvalue by the same argument.
 
-\section{Relative Value Iteration for Average-Reward MDPs}
+The same reasoning quantifies numerical error. Define
+$\operatorname{sp}(v)=\max_x v(x)-\min_x v(x)$. For any trial bias $h$
+and a policy greedy at $h$, its growth is at least $\min_x(Th-h)(x)$,
+whereas every feasible policy earns at most $\max_x(Th-h)(x)$.
+The optimality gap is bounded by $\operatorname{sp}(Th-h)$.
+This statistic is invariant to a constant shift of $h$ and can be
+monitored without knowing the limiting growth rate.
+
+\section{Relative value iteration for average rewards}
 
 The Relative Value Iteration (RVI) algorithm solves for the differential value function in average-reward MDPs. Starting from an arbitrary $h_0$ (e.g.\ $h_0(s)=0$ for all $s$), the iteration proceeds as
 \begin{equation}\label{eq:rvi}
@@ -131,7 +148,7 @@ where $s_0$ is a fixed reference state for normalization. The process repeats un
   \pi^*(s)=\arg\max_{a\in A}\Big[r(s,a)+\sum_{s'}P(s'\mid s,a)\,h^*(s')\Big].
 \end{equation}
 
-\paragraph{Periodicity.} A sufficient condition for span contraction is a shared minorization $P(\cdot\mid x,a)\ge\epsilon\nu(\cdot)$ with $\epsilon>0$ and a common probability law $\nu$. The shared component cancels from differences across states, leaving a span factor of at most $1-\epsilon$. On a periodic chain the normalized iterates may oscillate forever. This happens on a 3-state, 2-action toy example (action~0 moves along the cycle $0\to1\to2\to0$ with rewards $(1,0.5,0)$, action~1 stays in place with reward $0$): the optimal policy is the period-3 cycle and the span of $h_{k+1}-h_k$ stays equal to $1$, so a plain RVI loop stops at its iteration cap with a wrong $h$. The aperiodicity transform $P\leftarrow\tau I+(1-\tau)P$, $r\leftarrow(1-\tau)r$ with $\tau\in(0,1)$ leaves the optimal policies and $h$ unchanged and multiplies $\rho$ by $1-\tau$. With $\tau=0.5$, RVI converges in 39 iterations to $\rho=0.5$ and $h=(0,-0.5,-0.5)$, in agreement with Policy Iteration.
+\paragraph{Periodicity.} A sufficient condition for span contraction is a shared minorization $P(\cdot\mid x,a)\ge\epsilon\nu(\cdot)$ with $\epsilon>0$ and a common probability law $\nu$. The shared component cancels from differences across states, leaving a span factor of at most $1-\epsilon$. On a periodic chain the normalized iterates may oscillate forever. This happens on a 3-state, 2-action toy example (action~0 moves along the cycle $0\to1\to2\to0$ with rewards $(1,0.5,0)$, action~1 stays in place with reward $0$): the optimal policy is the period-3 cycle and the span of $h_{k+1}-h_k$ stays equal to $1$, so a plain RVI loop stops at its iteration cap with a wrong $h$. The aperiodicity transform $P\leftarrow\tau I+(1-\tau)P$, $r\leftarrow(1-\tau)r$ with $\tau\in(0,1)$ leaves the optimal policies and $h$ unchanged and multiplies $\rho$ by $1-\tau$. After rescaling the gain by $1/(1-\tau)$, RVI with $\tau=0.5$ gives in 39 iterations $\rho=0.5$ and $h=(0,-0.5,-0.5)$, in agreement with Policy Iteration.
 
 \paragraph{Three-state market.}
 
@@ -143,13 +160,11 @@ Iterating \eqref{eq:rvi} with reference state $S_0$ converges in 44 iterations (
 \[
   \rho=2.125,\qquad h^*=(h^*(S_0),h^*(S_1),h^*(S_2))=(0,\,-6.25,\,-10),
 \]
-so $h^*(S_0)>h^*(S_1)>h^*(S_2)$: the bull market state contributes the highest value to the long-run average reward. As a check, the stationary distribution of $P$ is $\mu=(0.275,0.375,0.35)$ and $\mu^\top r=2.125=\rho$.
+so $h^*(S_0)>h^*(S_1)>h^*(S_2)$: the bull regime has the largest relative value. The long-run gain is common to all starting regimes. As a check, the stationary distribution of $P$ is $\mu=(0.275,0.375,0.35)$ and $\mu^\top r=2.125=\rho$.
 
-\section{Policy Iteration for Average-Reward MDPs}
+\section{Policy iteration in a two-state market}
 
-Policy Iteration alternates between two steps: policy evaluation and policy improvement.
-
-\subsection{Two-State Investment MDP Example}
+Policy iteration alternates between evaluating a stationary action rule and improving it state by state.
 
 Consider a market with two states, good ($G$) and bad ($B$), and two actions, aggressive ($A$) and conservative ($C$). The reward structure is
 \[
@@ -203,7 +218,7 @@ $\rho^\pi$ & 2.5714 & \textbf{3.5000} & 2.0000 & 2.5000\\
 
 We now solve the risk-sensitive portfolio problem of Sections~1--3 numerically for a single risky asset ($m=1$).
 
-\paragraph{Market.} The regime chain is the three-state market of Section~4 (bull, neutral, bear) with transition matrix $Q=P$. Time is measured in months, the risk-free log-rate is $r=0.002$, and the risky gross return depends on the regime reached at the end of the period: $\ln Z\mid(x,y)\sim\mathcal N(\mu_y,\sigma_y^2)$ with $\mu=(0.020,\,0.008,\,-0.015)$ and $\sigma=(0.035,\,0.045,\,0.075)$ for (bull, neutral, bear). The integrals against $\nu$ are computed with a 9-point Gauss--Hermite rule, and the allocation set is the grid $A=\{0,0.01,\dots,1.5\}$. Note that under continuous log-normal tails any leverage $a>1$ has positive ruin probability; here the optimization is formulated on the bounded 9-point Gauss--Hermite discrete return support, where gross wealth stays strictly positive at every quadrature node.
+\paragraph{Market.} The regime chain is the three-state market of Section~4 (bull, neutral, bear) with transition matrix $Q=P$. Time is measured in months, the risk-free log-rate is $r=0.002$, and the risky gross return depends on the regime reached at the end of the period: $\ln Z\mid(x,y)\sim\mathcal N(\mu_y,\sigma_y^2)$ with $\mu=(0.020,\,0.008,\,-0.015)$ and $\sigma=(0.035,\,0.045,\,0.075)$ for (bull, neutral, bear). The integrals against $\nu$ are computed with a 9-point Gauss--Hermite rule, and the allocation set is the grid $A=\{0,0.01,\dots,1.5\}$. The optimization and the simulation both use the resulting nine-point law. Gross wealth stays positive at every node. A continuous log-normal law would give positive ruin probability for every $a>1$.
 
 \paragraph{Ergodic equation.} With $\theta:=-\gamma/2$ and $G(a,z)=e^{r}+a(z-e^{r})$, the criterion \eqref{eq:criterion} leads, in growth units, to
 \begin{equation}\label{eq:num-bellman}
@@ -250,7 +265,7 @@ $16$ & 0.60 & 0.10 & 0 & 3.63\\
 \label{fig:rs}
 \end{figure}
 
-\section{How much does the allocation grid cost?}
+\paragraph{Allocation grid error.}
 Evaluating a policy by its Perron root checks the value of its chosen
 actions. A separate calculation tests whether a weight between grid
 points can improve that value. Keep the nine return nodes fixed, replace
