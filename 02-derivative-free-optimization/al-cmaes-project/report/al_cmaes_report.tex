@@ -1,7 +1,7 @@
 \documentclass[11pt,a4paper]{article}
 
 % ---------- Page / font ----------
-\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[a4paper,hmargin=25.5mm,vmargin=24.5mm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
@@ -18,7 +18,13 @@
 \usepackage{graphicx}
 \graphicspath{{../}}
 \usepackage{subcaption}
-\usepackage{float}        % allows [H] to control float placement
+\usepackage{float}
+\usepackage{placeins}
+\renewcommand{\topfraction}{.91}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.72}
+\raggedbottom
 \usepackage{booktabs}     % professional tables
 \usepackage{array}
 \usepackage{tabularx}
@@ -56,6 +62,10 @@
 \title{Augmented Lagrangian Constraint Handling in CMA-ES with Experiments}
 \author{Fangdu REN, Tanguy Villain, Xiangyu LUO}
 \date{}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\AddToHook{cmd/bibitem/before}{\interlinepenalty=10000}
 \begin{document}
 
 \maketitle
@@ -114,7 +124,12 @@ or $\sum_{i=1}^m \pos{g_i(\bm{x})}$.
 We also call a constraint $g_i$ \emph{active} at $\bm{x}$ if $g_i(\bm{x})=0$.\cite{DufosseHansen}
 Equality constraints can be handled directly (e.g., via squared penalties) or rewritten as inequalities using a numerical tolerance, for example $\pos{|h_j(\bm{x})|-\varepsilon}\le 0$ with $\varepsilon\ge 0$.\cite{DufosseHansen,Atamna2016}
 
-Our overall goal is to design a merit function that remains meaningful for black-box optimization: it should encourage feasibility, avoid pathological scaling, and provide stable behavior even when the associated unconstrained subproblem is solved only approximately.
+For a mixed problem we record both $V(\bm{x})$ and
+$\norm{h(\bm{x})}_2$. A small value of $V$ alone can hide an equality
+violation. Scaling also matters. Replacing $g_i$ by $a g_i$ for $a>0$
+leaves the feasible set unchanged and multiplies its contribution to
+$V^2$ by $a^2$. A quadratic penalty on that constraint must therefore
+use a coefficient divided by $a^2$ to preserve the same merit function.
 
 \subsection{Standard Lagrangian and penalty methods}\label{subsec:al-lag-pen}
 The \emph{standard Lagrangian} associated with~\eqref{eq:constrained-problem} is
@@ -126,7 +141,7 @@ The \emph{standard Lagrangian} associated with~\eqref{eq:constrained-problem} is
 \end{equation}
 with the convention that inequality multipliers satisfy $\bm{\lambda}\ge 0$ componentwise. The key idea is to \emph{relax} the constraints into the objective through the multipliers: for a fixed $(\bm{\lambda},\bm{\nu})$, minimizing $\mathcal{L}(\cdot,\bm{\lambda},\bm{\nu})$ encourages constraint satisfaction when multipliers are large.
 
-Under standard regularity conditions, first-order optimality of~\eqref{eq:constrained-problem} is characterized by the Karush--Kuhn--Tucker (KKT) conditions: there exist multipliers $(\bm{\lambda}^\star,\bm{\nu}^\star)$ such that
+At a differentiable local minimum satisfying a constraint qualification such as linear independence of the active constraint gradients, the Karush--Kuhn--Tucker (KKT) conditions require multipliers $(\bm{\lambda}^\star,\bm{\nu}^\star)$ such that
 \begin{align}
   \nabla f(\bm{x}^\star) + \nabla g(\bm{x}^\star)^\top \bm{\lambda}^\star + \nabla h(\bm{x}^\star)^\top \bm{\nu}^\star &= \bm{0},
   \label{eq:kkt-stationarity}\\
@@ -250,7 +265,7 @@ multiplier update, with $\rho=1$.
 
 \Cref{fig:case-a-trajectory} shows the iterates in the $(x_1,x_2)$ plane. From the same initialization, the augmented approach moves quickly toward feasibility and then progresses along the constraint toward the constrained minimizer.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.94\linewidth]{results/lagrangian_comparison/case_a_convex/01_trajectory.png}
   \caption{Case A: trajectories.}
@@ -261,7 +276,7 @@ The horizontal axis of \cref{fig:case-a-convergence} counts multiplier
 updates. The 21 updates of the augmented method use 467 gradient
 evaluations, compared with 122 for the one-step method.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.75\linewidth]{results/lagrangian_comparison/case_a_convex/02_convergence.png}
   \caption{Case A: convergence history.}
@@ -270,7 +285,7 @@ evaluations, compared with 122 for the one-step method.
 
 \Cref{tab:case-a-summary} reports the terminal objective value and constraint violation.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Case A: terminal statistics.}
   \label{tab:case-a-summary}
@@ -300,7 +315,7 @@ and ends at $|x_1|=0.222$ after 500 steps. The augmented method uses
 $\rho=10$ and reaches $|x_1|=7.20\times10^{-8}$ after 19 multiplier
 updates and 946 gradient evaluations (\cref{fig:case-b-comparison}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{results/lagrangian_comparison/case_b_nonconvex/08_comparison.png}
   \caption{Case B: trajectories (dual ascent vs.\ AL).}
@@ -310,7 +325,7 @@ updates and 946 gradient evaluations (\cref{fig:case-b-comparison}).
 The lower objective in the first row of \cref{tab:case-b-summary} is
 attained outside the feasible set. At any feasible point $f=1+x_2^2\ge1$.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Case B: terminal statistics.}
   \label{tab:case-b-summary}
@@ -337,13 +352,14 @@ At $\rho=4$ the slice is convex and at $\rho>4$ it is strongly
 convex for every multiplier. With $\lambda=0$ the latter has its unique
 minimum at zero (\cref{fig:case-b-slice}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.95\linewidth]{results/lagrangian_comparison/case_b_nonconvex/06_1d_slice.png}
   \caption{Case B: 1D slice at $x_2=0$.}
   \label{fig:case-b-slice}
 \end{figure}
 
+\FloatBarrier
 \subsubsection{Work at a common accuracy target}
 \label{sec:work}
 The two trajectories use method-specific stopping rules. In particular, a
@@ -390,6 +406,7 @@ constraint term cancels from this difference. Frequent multiplier updates
 therefore address the normal component while the tangential error
 continues to decay at its own rate.
 
+\FloatBarrier
 \subsection{Adaptive Updates \& Search Guidance}
 
 A static penalty method optimizes
@@ -422,7 +439,7 @@ This identity highlights the advantage over pure penalty methods:
 once $\lambda_t$ approaches $\lambda_{\mathrm{opt}}$, feasibility can be enforced
 without requiring $\omega\to\infty$.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Static penalty vs.\ augmented Lagrangian.}
   \label{tab:comparison}
@@ -509,7 +526,7 @@ compares this scale with the merit change due to moving the mean,
 holding multiplier and penalty fixed. A small ratio triggers a penalty
 increase. The factor $n$ normalizes the comparison by dimension.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.7\textwidth]{results/report_figures/condition1.pdf}
     \caption{Trigger of Condition 1 on $f(x) = x^2$, with $g(x) = 2 - x$.}
@@ -526,15 +543,26 @@ point of the current merit function, increasing the penalty gives the
 next multiplier update more influence. The absolute values make the
 test insensitive to the sign of the latest movement.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.5\textwidth]{results/report_figures/condition2.pdf}
     \caption{Trigger of Condition 2 on $f(x) = \sum^2_{i=1}x_i^2$, with $g(x) = 2 - x_1$.}
     \label{fig:condition2}
 \end{figure}
 
-\paragraph{AL-CMA-ES} The final algorithm is the following:
-\begin{algorithm}[H]
+\paragraph{Combining the two tests.}
+In \cref{fig:condition1} the mean moves from $1.5$ to $1.7$.
+With $\gamma_t=\omega_t=1$ the merit rises from $2.875$ to $3.235$.
+The two sides of Condition 1 are $0.09$ and $1.08$, so the penalty
+increases. Condition 2 fails since $5|0.3-0.5|>0.3$.
+If the mean were fixed at $1.7$ over the same update, the first
+test would fail and the second would hold.
+The update uses their union. With the stated multipliers on $\omega$,
+one decrease in $\log\omega$ cancels four increases. A stationary average
+of the log penalty therefore requires increases on four out of every
+five updates. This balance concerns the penalty process and gives
+a diagnostic to compare with progress toward feasibility.
+\begin{algorithm}[!htbp]
 \caption{$(\mu/\mu_w, \lambda)$-ES with Augmented Lagrangian Constraint Handling}
 \begin{algorithmic}[1]
 \State \textbf{Initialize} mean $m_0 \in \mathbb{R}^n$, step size $\sigma_0$, covariance $C_0=\mathbf{I}$, multipliers $\gamma_0$, penalties $\omega_0$.
@@ -672,7 +700,7 @@ of \texttt{ConstrainedFitnessAL} in \texttt{cma} 4.5.0. Those coefficients
 are initialized from observations. The numerical runs therefore test the
 library strategy as a whole (\texttt{alcmaes\_comparison.py}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Reference parameters for the update equations.}
   \label{tab:al-hyperparams}
@@ -690,6 +718,7 @@ library strategy as a whole (\texttt{alcmaes\_comparison.py}).
     \bottomrule
   \end{tabular}
 \end{table}
+\FloatBarrier
 \subsection{Convergence Behavior of AL-CMA-ES}
 
 We first examine the intrinsic convergence behavior of AL-CMA-ES,
@@ -728,7 +757,7 @@ $1/(1+10^5)$ from the constrained optimum. The plateau near $10^{-5}$
 in the distance plot is thus consistent with the optimum of the merit
 function even as the step size keeps shrinking.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.7\textwidth]{results/report_figures/al_vs_static_sigma.png}
     \caption{Step-size evolution: $\sigma_t$ vs. evaluations (semilog scale).}
@@ -782,7 +811,7 @@ This plateau can be explained analytically: restricting to $x_2=\cdots=x_{10}=0$
   x_1^2 + \beta(1-x_1)^2,
 \)
 which is minimized at $x_1=\beta/(1+\beta)$. For $\beta=1$, this gives $x_1=0.5$, hence $g=0.5$ and $f=0.25$, matching the terminal values in \cref{tab:exp-linear-summary}.
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part1_baseline/01_convergence_median.png}
   \caption{Linear constraint: median convergence.}
@@ -791,7 +820,7 @@ which is minimized at $x_1=\beta/(1+\beta)$. For $\beta=1$, this gives $x_1=0.5$
 
 To separate objective progress from feasibility enforcement, \cref{fig:exp-linear-feasibility} reports the constraint value $g(\bm{x})$ over the search.Death penalties enforce feasibility by construction, so $g(\bm{x})$ stays at or below zero after a brief transient, which can also maintain a nonzero slack even though the optimum lies on the active boundary. In contrast, AL-CMA-ES reduces $g(\bm{x})$ progressively and reaches the boundary after an initial phase in which objective improvement and feasibility are balanced; once the violation is close to zero, its distance to $\bm{x}^\star$ contracts rapidly. The adaptive penalty attains feasibility early as its penalty factor grows, but this comes with a strong dependence on the penalty update dynamics.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part1_baseline/06_constraint_violation.png}
   \caption{Linear constraint: constraint violation.}
@@ -799,7 +828,7 @@ To separate objective progress from feasibility enforcement, \cref{fig:exp-linea
 \end{figure}
 
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Linear constraint: terminal statistics.}
   \label{tab:exp-linear-summary}
@@ -822,7 +851,7 @@ The analytical expression $g(\bm{x})=1/(1+\beta)$ for the static penalty minimiz
 
 This effect is visible in the single-run sensitivity analysis of \cref{fig:exp-linear-sensitivity}. Small values such as $\beta=1$ and $\beta=10^3$ converge quickly but to infeasible stationary points of the penalized objective, while large values ($\beta\ge 10^6$ here) recover feasibility and high-accuracy convergence. In contrast, AL-CMA-ES achieves comparable accuracy without hand-selecting a penalty magnitude, which motivates the use of multiplier-based mechanisms in constrained black-box settings.\cite{NocedalWright,DufosseHansen}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part1_baseline/05_sensitivity_analysis.png}
   \caption{Linear constraint: penalty sensitivity.}
@@ -832,7 +861,7 @@ This effect is visible in the single-run sensitivity analysis of \cref{fig:exp-l
 \textbf{Adaptive penalty dynamics.}
 The adaptive penalty method avoids selecting a single fixed $\beta$ by increasing the penalty coefficient when the search distribution remains infeasible. \Cref{fig:exp-linear-adaptive} illustrates this mechanism on a representative run: the distance to $\bm{x}^\star$ decreases steadily, while the penalty coefficient grows by many orders of magnitude (reaching $\beta\approx 10^{13}$ in this run) before feasibility is reliably enforced. This behavior explains why adaptive penalties can achieve feasibility without manual tuning on simple problems, yet may become numerically stiff: once $\beta$ is very large, the merit function is dominated by the constraint term, and further progress is governed by a near-feasibility regime that resembles a death-penalty behavior.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part1_baseline/04_adaptive_dynamics.png}
   \caption{Linear constraint: adaptive penalty dynamics.}
@@ -842,13 +871,14 @@ The adaptive penalty method avoids selecting a single fixed $\beta$ by increasin
 \textbf{Internal behavior of AL-CMA-ES.}
 To connect these outcomes to the internal state of the augmented Lagrangian mechanism, \cref{fig:exp-linear-internal} reports a representative run of AL-CMA-ES. The Lagrange multiplier converges toward $\gamma\approx 2$, matching the KKT value $\lambda^\star=2$ derived above, and then stabilizes. At the same time, the CMA-ES step-size $\sigma$ decreases steadily as the algorithm contracts around $\bm{x}^\star$, while the covariance condition number exhibits a transient increase before stabilizing. This pattern is consistent with a two-phase behavior in which the search first aligns with the constraint boundary and then refines the solution without requiring an extreme penalty coefficient.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{results/alcmaes_comparison/part1_baseline/03_internal_state.png}
   \caption{Linear constraint: AL internal state.}
   \label{fig:exp-linear-internal}
 \end{figure}
 
+\FloatBarrier
 \subsubsection{Ill-conditioned ellipsoid benchmark}\label{subsubsec:exp-ill}
 We next consider a single-constraint problem with a severely ill-conditioned objective. The objective is a convex ellipsoid with condition number $10^6$:
 \begin{equation}
@@ -861,8 +891,12 @@ We next consider a single-constraint problem with a severely ill-conditioned obj
 \end{equation}
 With $g(\bm{x}) := 10-x_1$, the constrained optimum is $\bm{x}^\star=(10,0,\dots,0)$ and $f(\bm{x}^\star)=100$. All runs start from $\bm{x}^{(0)}=\bm{0}$ with $\sigma_0=5$ and are capped at 20\,000 evaluations. Since fixed-penalty methods are extremely sensitive to scaling on ill-conditioned objectives, we compare AL-CMA-ES to an adaptive quadratic penalty baseline.
 
-\Cref{fig:exp-ill-convergence} shows the median distance to $\bm{x}^\star$ as a function of objective evaluations. Both methods exhibit an initial plateau, which is expected in ill-conditioned landscapes where the search distribution must first learn a strongly anisotropic covariance structure. After this adaptation phase, AL-CMA-ES reaches the high-accuracy regime earlier and terminates with fewer evaluations than the adaptive penalty scheme. The terminal statistics in \cref{tab:exp-ill-summary} confirm that both methods achieve feasibility in all runs under the adopted tolerance, while AL-CMA-ES reduces the median evaluation count by about 23\%.
-\begin{table}[H]
+The median distance to $\bm{x}^\star$ initially falls slowly for both
+methods (\cref{fig:exp-ill-convergence}). All ten runs reach the feasibility
+tolerance. The median evaluation count falls from 7,120 with an adaptive
+penalty to 5,470 with AL-CMA-ES, a reduction of 23.2\%
+(\cref{tab:exp-ill-summary}).
+\begin{table}[!htbp]
   \centering
   \caption{Ill-conditioned ellipsoid: terminal statistics.}
   \label{tab:exp-ill-summary}
@@ -876,25 +910,25 @@ With $g(\bm{x}) := 10-x_1$, the constrained optimum is $\bm{x}^\star=(10,0,\dots
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part2_illconditioned/01_convergence_ellipsoid.png}
   \caption{Ill-conditioned ellipsoid: median convergence.}
   \label{fig:exp-ill-convergence}
 \end{figure}
 
-
-
-
-To relate this speed-up to the internal state of AL-CMA-ES, \cref{fig:exp-ill-internal} shows a representative run.
-\begin{figure}[H]
+In the run shown in \cref{fig:exp-ill-internal}, the multiplier settles
+early. The step size then falls by several orders of magnitude as the
+condition number of the covariance matrix grows. This timing suggests
+that learning the anisotropy of the objective accounts for much of the
+work after the search reaches the active boundary.
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{results/alcmaes_comparison/part2_illconditioned/02_internal_state_al.png}
   \caption{Ill-conditioned ellipsoid: AL internal state.}
   \label{fig:exp-ill-internal}
 \end{figure}
-The step-size decreases steadily over several orders of magnitude, while the covariance condition number grows rapidly and then stabilizes, reflecting adaptation to the objective's anisotropy. The multiplier exhibits a sharp initial transient and then settles into comparatively small updates once the search distribution concentrates near the active boundary. This behavior is consistent with the AL mechanism enforcing feasibility early, while the remaining effort is dominated by covariance adaptation on an ill-conditioned landscape.
-
+\FloatBarrier
 \subsubsection{Non-smooth constraint benchmark}\label{subsubsec:exp-nonsmooth}
 The last scenario introduces a non-smooth inequality constraint with a gradient discontinuity at the boundary. The objective is a shifted sphere whose unconstrained minimizer lies in the infeasible region, while feasibility requires crossing a kink:
 \begin{equation}
@@ -913,7 +947,7 @@ The last scenario introduces a non-smooth inequality constraint with a gradient 
 \end{equation}
 The feasible set is $\{x_1\le 0\}$ and the constrained optimum is $\bm{x}^\star=\bm{0}$ with $f(\bm{x}^\star)=1$. We initialize at $\bm{x}^{(0)}=0.5\,\bm{1}$ with $\sigma_0=0.5$ and use a budget of 10\,000 evaluations. \Cref{fig:exp-nonsmooth-constraint} visualizes the kink at $x_1=0$, which is known to induce oscillatory multiplier updates and to motivate surrogate or smoothing strategies in augmented Lagrangian schemes.\cite{DufosseHansen}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.86\linewidth]{results/alcmaes_comparison/part3_nonsmooth/02_constraint_function.png}
   \caption{Non-smooth constraint: kinked inequality.}
@@ -922,7 +956,7 @@ The feasible set is $\{x_1\le 0\}$ and the constrained optimum is $\bm{x}^\star=
 
 We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-assisted AL variant. \Cref{fig:exp-nonsmooth-convergence} shows that the adaptive penalty decreases the distance to $\bm{x}^\star$ rapidly and achieves 100\% feasibility with a median of 2000 evaluations once evaluated at the distribution mean ($\texttt{xfavorite}$). Standard AL-CMA-ES progresses substantially more slowly, exhausts the evaluation budget in every run and is feasible in only one of the five runs (20\%): its final points oscillate across the kink, ending slightly on the infeasible side (median $g=4.7\times10^{-3}$, $f=0.9910$). The surrogate-assisted variant restores robustness within the AL framework, achieving 100\% feasibility (5/5 runs) and a steadily decreasing median distance, although it uses the full evaluation budget.
 
-\begin{table}[H]
+\begin{table}[!htbp]
   \centering
   \caption{Non-smooth constraint: terminal statistics.}
   \label{tab:exp-nonsmooth-summary}
@@ -937,7 +971,7 @@ We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-ass
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part3_nonsmooth/01_convergence_nonsmooth.png}
   \caption{Non-smooth constraint: median convergence.}
@@ -953,7 +987,7 @@ derivatives are $-2$. Thus no finite quadratic augmentation can make
 the constrained solution a local minimizer of this merit for fixed
 multipliers.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \begin{subfigure}[b]{0.49\linewidth}
     \centering
@@ -980,9 +1014,8 @@ On $x_1\ge-2/\omega$ the merit becomes
   1+(1+\omega/2)x_1^2+\sum_{i=2}^5x_i^2.
 \]
 On $x_1<-2/\omega$ it equals $f(x)-2/\omega$ and decreases toward
-the boundary of that branch as $x_1$ increases. This proves that the
-origin is now the unique global minimizer. A change in constraint
-representation can solve a problem that increasing the penalty cannot.
+the boundary of that branch as $x_1$ increases. The origin is therefore the
+unique global minimizer for every $\omega>0$.
 
 \section{Implications for constraint handling}\label{sec:summary}
 
@@ -1004,7 +1037,37 @@ that fixed bias. In the ellipsoid experiment, the difference between
 5,470 and 7,120 evaluations measures performance for one conditioning
 level and one starting distribution.
 
-The kink changes the choice of method. Both the adaptive penalty and
+\begin{table}[!htbp]\centering\small
+\caption{Median offspring counts at termination, with the number
+of feasible endpoints among the five runs in parentheses.
+The last column gives the reduction in median count relative to
+the adaptive penalty, reported when both methods reach five feasible
+endpoints.}\label{tab:work-summary}
+\begin{tabular}{lrrr}
+\toprule
+Problem & Adaptive penalty & AL-CMA-ES & Reduction \\
+\midrule
+Linear & 4,530 (5) & 2,930 (5) & 35.3\% \\
+Ellipsoid & 7,120 (5) & 5,470 (5) & 23.2\% \\
+Kink & 2,000 (5) & 10,008 (1) & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reductions in \cref{tab:work-summary} compare medians under
+the respective stopping rules. To estimate a speedup at a common
+target one would need the first feasible offspring or distribution
+mean meeting a specified objective tolerance on every run. The
+terminal medians alone leave those hitting times unidentified.
+
+The one-sided slopes at the kink explain why the two descriptions
+of the same half-space lead to different search dynamics.
+For a solver that receives constraint values from a simulator,
+one-sided finite differences along a candidate normal can reveal this
+failure before an expensive search. The normal direction must be
+estimated when the boundary geometry is unknown.
+
+On this benchmark both the adaptive penalty and
 the affine surrogate return five feasible endpoints. Their respective
 median costs are 2,000 and 10,008 evaluations. The unmodified AL returns
 one feasible endpoint. For independent identically distributed runs, a
@@ -1014,6 +1077,7 @@ description on this example, with considerable uncertainty about the
 success rate on a new run. Where the feasible set is known explicitly,
 the smooth formulation above gives a direct way to preserve its geometry.
 
+\FloatBarrier
 \begin{thebibliography}{9}
 
 \bibitem{Atamna2016}
