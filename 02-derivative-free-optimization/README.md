@@ -1,58 +1,50 @@
-# Derivative-Free Optimization — CMA-ES and Constraint Handling
+# Constraint handling in CMA-ES
 
-## Contents
+[Report](al-cmaes-project/report/al_cmaes_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/02-derivative-free-optimization/al-cmaes-project/report/al_cmaes_report.pdf) · [LaTeX](al-cmaes-project/report/al_cmaes_report.tex) · [Gradient counts](al-cmaes-project/results/lagrangian_comparison/work.csv)
 
-| Folder | Topic |
-|---|---|
-| [`cmaes-exercises/`](cmaes-exercises) | Class exercises with `pycma`: ill-conditioned and rotated quadratics, CMA-ES vs. (1+1)-ES, population size on Rastrigin |
-| [`al-cmaes-project/`](al-cmaes-project) | Course project: Augmented Lagrangian constraint handling in CMA-ES (report + experiments) |
+The project compares constraint penalties, augmented Lagrangians and
+an affine surrogate on two smooth problems and one with a kinked
+constraint. With seeds 42–46, the augmented method uses fewer median
+evaluations on the smooth benchmarks. On the kinked problem, one of
+its five endpoints is feasible at tolerance 10⁻⁴. The adaptive penalty
+and the surrogate each produce five feasible endpoints.
+
+A separate comparison counts primal gradients at a common first-order
+residual. With one or two primal steps per multiplier update, the
+quadratic reaches the target in 64 calls and the double well in 684.
+
+## Project experiments
+
+The recorded environment used Python 3.11, NumPy 2.4 and pycma 4.5.0.
+Run this block from the course directory.
+
+```bash
+(
+  cd al-cmaes-project
+  python work.py
+  python lagrangian_comparison.py
+  python alcmaes_comparison.py
+  python report_figures.py
+  latexmk -cd -pdf report/al_cmaes_report.tex
+)
+```
 
 ## CMA-ES exercises
 
-`solve_cmaes_exercises.py` runs every question and writes `results/`:
+The [quadratic runs](cmaes-exercises/results/summary.md) record the
+best objective, evaluation count and iteration count. The
+[full results](cmaes-exercises/results/all_results.json) include the
+starting points, solutions and stopping criteria.
 
-* **Q1–Q6** — CMA-ES on `f_elli`, `f_tablet` and the randomly rotated
-  `f_ellirot` in dimension 10 (rotation invariance: `f_elli` and `f_ellirot`
-  need comparable budgets, about 5.0k and 4.5k evaluations to reach 1e-12).
-* **Q7** — evaluations to reach 1e-6 on `f_elli_2` (condition number 10^4): CMA-ES (~2.4k) vs.
-  (1+1)-ES with the one-fifth success rule (~1.6e5), i.e. covariance
-  learning saves almost two orders of magnitude.
-* **Q9** — Rastrigin: success probability as a function of the population
-  size multiplier. Both 16× and 32× reach the target in 4/5 runs. The
-  former uses 22,881 evaluations on average and the latter 31,041.
-
-```bash
-cd cmaes-exercises && python solve_cmaes_exercises.py
-```
-
-## AL-CMA-ES project
-
-| File | Description |
-|---|---|
-| `lagrangian_comparison.py` | Deterministic augmented Lagrangian vs. standard Lagrangian/penalty on a convex QP and a non-convex double well (landscape shaping, multiplier sweeps) |
-| `alcmaes_comparison.py` | CMA-ES constraint handling benchmark: vanilla, death penalty, static penalty, adaptive penalty, AL-CMA-ES and a surrogate-assisted AL on (1) sphere + linear constraint, (2) ill-conditioned ellipsoid, (3) non-smooth (kinked) constraint; 5 seeded runs each |
-| `report_figures.py` | Illustrations of the penalty-update Conditions 1 and 2 and the AL-CMA-ES vs. static penalty convergence plots used in Section 3 of the report |
-| `report/al_cmaes_report.{tex,pdf}` | Report |
+- [Rotation](cmaes-exercises/results/q6_metrics.md) changes the count to
+  reach 10⁻¹² from 5,021 to 4,481 on the ten-dimensional ellipsoid.
+- [Six paired seeds](cmaes-exercises/results/q7/q7_metrics.md) give
+  2,384 evaluations on average for CMA-ES and 157,297 for (1+1)-ES at
+  tolerance 10⁻⁶.
+- [Population sizes](cmaes-exercises/results/q9/q9_metrics.md) of 160
+  and 320 each yield four successes in five Rastrigin runs. Mean cost
+  rises from 22,881 to 31,041 evaluations.
 
 ```bash
-cd al-cmaes-project
-python work.py                    # -> results/lagrangian_comparison/work.csv
-python lagrangian_comparison.py   # -> results/lagrangian_comparison/
-python alcmaes_comparison.py      # -> results/alcmaes_comparison/
-python report_figures.py          # -> results/report_figures/
+(cd cmaes-exercises && python solve_cmaes_exercises.py)
 ```
-
-The comparison uses seeds 42–46 with `pycma` 4.5.0, NumPy 2.4 and
-Python 3.11. The tables give the number of offspring, true constraint
-values and feasibility at a tolerance of 1e-4. The augmented method uses
-fewer median evaluations on the two smooth benchmarks. With the kinked
-constraint, only one of its five endpoints is feasible. Both the adaptive
-penalty and affine surrogate give five feasible endpoints.
-
-For the two equality examples, `work.py` counts primal gradients and
-compares inner-loop lengths using a common first-order residual. One or
-two primal steps per multiplier update reach the target in 64 calls for
-the quadratic and 684 for the double well.
-
-The LaTeX source compiles from its own folder (`graphicspath` points to
-the project root, so figures are read from `results/`).
