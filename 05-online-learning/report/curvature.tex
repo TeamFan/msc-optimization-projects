@@ -1,0 +1,60 @@
+\subsection{Strong convexity with an interpolated query}
+\label{sec:curvature}
+
+The quadratic penalties in the classification examples provide more
+information than a bound on the subgradient norm. When interpolation
+stays away from the running average, part of this curvature remains
+available in the one-step estimate. We work in the Euclidean norm and
+distinguish the output weights $\gamma_t$ from the update steps $a_t$.
+
+\begin{proposition}
+Suppose $f$ is $\mu$-strongly convex, $0\le\beta_t\le b<1$ and
+$m=\mu(1-b^2)$. For any comparator $v\in\X$ and $g_t\in\partial f(z_t)$,
+\begin{align*}
+ \Gamma_t f(\bar x_t)-\Gamma_{t-1} f(\bar x_{t-1})-\gamma_t f(v)
+ \le \gamma_t\left(\inner{g_t}{x_t-v}-\frac m2\norm{x_t-v}_2^2\right).
+\end{align*}
+With $\gamma_t=t$ and
+$x_{t+1}=\Pi_{\X}(x_t-a_t G_t)$, $a_t=2/[m(t+1)]$, a conditionally
+unbiased oracle as in Proposition~\ref{prop:stochastic-transfer} gives
+\[
+ \E[f(\bar x_T)-f(x^*)]\le\frac{2\sigma^2}{m(T+1)}.
+\]
+The deterministic bound replaces $\sigma$ by $L$.
+\end{proposition}
+
+\begin{proof}
+Apply the argument of Proposition~\ref{prop:one-step} to the convex
+function $f(x)-\mu\norm{x-v}_2^2/2$ with subgradient
+$g_t-\mu(z_t-v)$. That argument uses the comparator only through
+the subgradient inequality, so $v$ need not minimize this auxiliary
+function. For $t>1$, write $e=x_t-v$ and $d=x_t-\bar x_t$.
+The weighted mean identity gives
+\[
+ \Gamma_t\norm{\bar x_t-v}_2^2-
+ \Gamma_{t-1}\norm{\bar x_{t-1}-v}_2^2
+ =\gamma_t\left(\norm e_2^2-\frac{\Gamma_t}{\Gamma_{t-1}}\norm d_2^2\right).
+\]
+Since $z_t-v=e-\beta_t d$, the term subtracted from the linear bound,
+in units of $\mu\gamma_t/2$, is at least
+\[
+ \norm e_2^2-2\beta_t\inner e d+\norm d_2^2
+ =(1-\beta_t^2)\norm e_2^2+\norm{d-\beta_t e}_2^2.
+\]
+At $t=1$ the assertion follows directly from strong convexity.
+
+Set $D_t=\norm{x_t-x^*}_2^2$. By nonexpansiveness of projection,
+\[
+ t\left(\inner{G_t}{x_t-x^*}-\tfrac m2 D_t\right)
+ \le \tfrac m4\big[t(t-1)D_t-t(t+1)D_{t+1}\big]
+     +\frac{t}{m(t+1)}\norm{G_t}_2^2 .
+\]
+Take conditional expectations and sum. The distance terms telescope,
+leaving an upper bound of $T\sigma^2/m$ before division by
+$\Gamma_T=T(T+1)/2$.
+\end{proof}
+
+This argument covers a fixed $\beta=0.9$, for example. A schedule
+converging to one has no uniform $b<1$, so the constant in this
+estimate would depend on the horizon. The general convex bound still
+applies in that case.

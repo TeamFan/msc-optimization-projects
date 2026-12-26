@@ -1,0 +1,67 @@
+\subsection{Comparing batches at equal sample cost}
+\label{sec:matched}
+
+A thousand full gradients cost 1,437 times as many example gradients
+as a thousand single-sample updates. We compare a second allocation
+of computation. Fix a budget of $32\cdot1{,}437=45{,}984$ example
+gradients for each method. This allows 32 full gradients, 1,437
+batch-32 gradients or 45,984 individual gradients. The algorithms
+return the weighted mean through the final query point. Computing
+a diagnostic loss on the entire training set lies outside the oracle
+budget and occurs only at the endpoint in this experiment.
+
+For each method and batch size we transfer the base scale and
+interpolation schedule selected by mean training objective at
+1,000 steps on seeds 0--2. We then draw 20 fresh sequences
+(seeds 101--120) with replacement. The single and batch-32 runs
+use a common stream of sample indices. The full gradient is
+deterministic, so its column contains one run per setting. This
+design measures how the chosen parameters transfer to a different
+horizon. It includes no additional parameter search at the new budget.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mean upper bound on suboptimality at equal sample cost, in
+units of $10^{-3}$. Parentheses give standard deviations across
+20 sequences. The last column adds Gaussian noise to the batch-32
+gradient with identical parameters and indices.}
+\label{tab:matched}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Task & Method & Full & Single & Batch 32 & Noisy batch 32\\
+\midrule
+Logistic & AdaGrad & 3.077 & 6.120 (.272) & 1.752 (.183) & 1.769 (.189)\\
+ & Dual averaging & 4.079 & 2.986 (.437) & .916 (.118) & .928 (.120)\\
+ & Projected & 13.419 & 4.413 (.267) & 3.209 (.210) & 3.225 (.209)\\
+SVM & AdaGrad & 4.497 & 17.879 (.671) & 2.333 (.268) & 2.337 (.259)\\
+ & Dual averaging & 6.696 & 15.320 (.712) & 2.210 (.300) & 2.207 (.275)\\
+ & Projected & 11.857 & 4.001 (.224) & 2.939 (.242) & 2.890 (.229)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In every noiseless comparison in Table~\ref{tab:matched}, batches
+of 32 give the smallest mean error. For dual averaging on logistic
+regression the mean falls from 0.004079 with full gradients to
+0.000916 with batches of 32. On the SVM the corresponding decline
+is from 0.006696 to 0.002210. Smaller batches allow more updates,
+but the single-sample trajectories exhibit enough variation to
+offset much of that benefit.
+
+Holding the sample indices fixed also isolates the added Gaussian
+noise. For dual averaging on logistic regression, the mean paired
+effect on the objective is $+1.19\times10^{-5}$ with a standard error
+of $3.08\times10^{-6}$. On the SVM it is $-3.43\times10^{-6}$ with
+a standard error of $1.99\times10^{-5}$. Thus the small positive
+cost on logistic regression is visible across repetitions. The sign
+on the SVM is uncertain.
+
+\paragraph{Implications for algorithm choice.}
+Interpolation changes the query while preserving the regret bound.
+The experiments identify two further choices that affect the measured
+gain. First, the curvature of a regularized objective supports increasing
+output weights and decreasing update steps. Second, counting examples
+instead of iterations changes which batch size makes the most progress.
+For the two classification problems, differences in training objective
+remain visible even when the number of correct test predictions agrees.

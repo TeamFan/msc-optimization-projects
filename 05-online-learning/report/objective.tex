@@ -1,0 +1,63 @@
+\subsection{How close is the reference value to the minimum?}
+\label{sec:certificates}
+
+An iterative reference gives an upper bound on $f^*$. To determine
+its accuracy we compute a lower bound independently. For each
+regularized loss write $f(w)=\ell(w)+\lambda\norm{w}_2^2/2$.
+Any affine minorant $a+s^\top w\le\ell(w)$ gives
+\[
+ L_0=a+s^\top v+\tfrac\lambda2\norm v_2^2,
+ \qquad v=\Pi_{\X}(-s/\lambda),\qquad
+ L_0\le f^*\le U_0=f(w_{\rm feasible}).
+\]
+For logistic and Huber losses we take the tangent to $\ell$ at a
+damped Newton iterate. We solve the quadratic model on each ball
+by finding the multiplier that puts the solution on its boundary
+if the unconstrained step leaves the ball. On the box, projection
+clips the trial point before backtracking. Either construction supplies
+a feasible point.
+
+For the SVM choose $0\le u_i\le1$. Then
+$\max(0,1-y_i x_i^\top w)\ge u_i(1-y_i x_i^\top w)$.
+With $A$ having rows $y_i x_i^\top$, this gives $a=\sum_i u_i/n$
+and $s=-A^\top u/n$. Projected ascent on $u$ uses the gradient
+$(\mathbf 1-Av)/n$. Projection is nonexpansive, so this gradient is
+Lipschitz with constant at most $\|A\|_2^2/(n^2\lambda)$.
+The largest dual value and smallest feasible objective may come
+from different steps.
+
+For least absolute deviations (LAD) on the simplex, any
+$\|u\|_\infty\le1$ gives the lower bound
+$[\min_j(A^\top u)_j-b^\top u]/n$. We use the smooth sign
+$r_i/(\delta+\sqrt{\delta^2+r_i^2})$ for residual $r_i$, with a
+decreasing barrier parameter $\delta$. Candidate vertices come
+from the estimated support and the smallest residuals. Projecting the
+dual weights onto $[-1,1]$ keeps the lower bound valid even if the
+candidate support is inaccurate.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Computed objective bounds. The final column measures the
+excess of the best 50,000-step reference over the lower bound in the
+deterministic or geometry study. Widths below $10^{-12}$ are grouped
+to account for rounding.}
+\label{tab:certificates}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Problem & $L_0$ & $U_0-L_0$ & $f_{\rm ref}-L_0$\\
+\midrule
+Hinge, digits & 0.1877316067 & $7.80\times10^{-11}$ & $6.19\times10^{-7}$\\
+Logistic, digits & 0.2262968143 & $<10^{-12}$ & $1.75\times10^{-6}$\\
+Huber & 0.0201976762 & $<10^{-12}$ & $<10^{-12}$\\
+Simplex LAD & 0.0456449343 & $<10^{-12}$ & $2.10\times10^{-6}$\\
+Scaled logistic & 0.1272527288 & $<10^{-12}$ & $1.54\times10^{-8}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:certificates} separates error in the reference from
+error in the algorithm being compared. For a feasible iterate $w$,
+the suboptimality lies between $\max(0,f(w)-U_0)$ and $f(w)-L_0$,
+up to floating-point error. The experiments below use the upper
+endpoint for comparisons with the minimum and retain the reference
+as the common origin of the convergence plots.
