@@ -133,11 +133,13 @@ class MomentRelaxation:
             # Moment relaxations rarely satisfy Slater's condition; stronger static
             # regularisation keeps the interior-point KKT systems factorizable.
             prob.solve(solver=cp.CLARABEL, static_regularization_constant=1e-6, equilibrate_enable=False)
+            if prob.status == "optimal_inaccurate":
+                prob.solve(solver=cp.SCS, eps=1e-10, max_iters=500_000)
         except cp.error.SolverError:
             prob.solve(solver=cp.SCS, eps=1e-10, max_iters=500_000)
         if prob.status == "infeasible":
             return Relaxation("infeasible", k)
-        if prob.status not in ("optimal", "optimal_inaccurate"):
+        if prob.status != "optimal":
             return Relaxation(prob.status, k)
         wv = np.asarray(w.value)
         res = Relaxation("optimal", k, value=float(prob.value))

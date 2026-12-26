@@ -84,8 +84,8 @@ def lower_level(problem: SaddleProblem, x_star, y_star):
 def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bool = True, seed: int = 0):
     z = problem.x + problem.y
     cuts = list(problem.cuts)
-    # Generic linear tie-breaker: the KKT set usually contains a continuum of points with the
-    # same value of F; a small generic perturbation selects a unique candidate (flat, rank one).
+    # Generic linear tie-breaker: a KKT set may contain a continuum of points with the
+    # same value of F; a small generic perturbation favours an isolated candidate. Flatness is checked separately.
     tie = np.random.default_rng(seed).standard_normal(len(z))
     for rnd in range(1, max_rounds + 1):
         upper = MomentRelaxation(
@@ -112,7 +112,9 @@ def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bo
             if verbose:
                 print(f"  round {rnd}: candidate x={np.round(xs, 4) + 0.0}, y={np.round(ys, 4) + 0.0}, F={round(fval, 6) + 0.0:.6f}, "
                       f"theta1={th1:.6f}, theta2={th2:.6f}, saddle gap={gap:.2e}")
-            if fval - th1 < TOL and th2 - fval < TOL:
+            if not np.isfinite([th1, th2, fval]).all() or min(fval-th1, th2-fval) <= -TOL:
+                raise RuntimeError("lower-level values contradict candidate feasibility")
+            if max(abs(fval-th1), abs(th2-fval)) < TOL:
                 found.append((xs, ys, fval))
                 continue
             if fval - th1 >= TOL:
