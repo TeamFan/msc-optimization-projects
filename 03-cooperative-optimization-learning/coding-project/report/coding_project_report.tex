@@ -53,18 +53,21 @@
 \end{center}
 \vspace{0.4em}
 
-\section{Introduction}
-Kernel regression provides a flexible nonlinear model, but its practical behavior changes substantially once the computation is distributed across communicating agents or clients. The common model considered here is a strongly convex Nystrom approximation of kernel ridge regression, which makes it possible to compare peer-to-peer optimization, federated averaging, and differentially private consensus under the same statistical objective.
+\section{Kernel regression across agents}\label{sec:formulation}
+The same quadratic objective can be solved by exchanging estimates
+with neighbours or by sending local updates to a server. The choice
+affects the cost of consensus and the information exposed in each
+message. We first compare peer-to-peer methods, then isolate the effect
+of repeated local steps under client sampling. A final experiment
+asks how the number and type of releases affect accuracy when a
+single response is private.
 
-The analysis proceeds from the centralized linear system to the local objectives solved by the agents, and then studies how graph topology, local training depth, client heterogeneity, and privacy noise alter convergence. The emphasis is on relating the observed curves to smoothness, strong convexity, and consensus mechanisms rather than on treating the figures as self-contained evidence.
-
-\section{Problem Formulation}\label{sec:formulation}
-\subsection{Centralized kernel model}
+\paragraph{Centralized model.}
 Let $(x_i,y_i)_{i=1}^n$ denote noisy scalar observations of an unknown one-dimensional function. We use the RBF kernel
 \begin{equation}
     k(x,z)=\exp\bigl(-(x-z)^2\bigr),
 \end{equation}
-and replace the full kernel expansion by a Nystrom approximation over $m$ landmark points $x'_1,\dots,x'_m$. Writing $K_{mm}=[k(x'_p,x'_q)]_{p,q}$ and $K_{nm}=[k(x_i,x'_j)]_{i,j}$, the regularized kernel ridge problem is
+and replace the full kernel expansion by a Nystr\"om approximation over $m$ landmark points $x'_1,\dots,x'_m$. Writing $K_{mm}=[k(x'_p,x'_q)]_{p,q}$ and $K_{nm}=[k(x_i,x'_j)]_{i,j}$, the regularized kernel ridge problem is
 \begin{equation}
     \alpha^\star = \arg\min_{\alpha\in\mathbb{R}^m}
     \frac{\sigma^2}{2}\alpha^\top K_{mm}\alpha
@@ -79,7 +82,7 @@ Since \eqref{eq:central-objective} is quadratic, the centralized optimizer is th
 \end{equation}
 which is exactly the linear system solved in the centralized reference computation.
 
-\subsection{Distributed split and evaluation metrics}
+\paragraph{Distributed split and evaluation metrics.}
 For the distributed experiments, the first dataset is split over $a$ agents. If agent $i$ stores a local feature matrix $M_i$ and labels $y_i$, then the global objective is written as $F(\alpha)=\sum_{i=1}^a f_i(\alpha)$ with
 \begin{equation}
     f_i(\alpha)=
@@ -88,13 +91,16 @@ For the distributed experiments, the first dataset is split over $a$ agents. If 
     + \frac{\nu}{2a}\lVert \alpha\rVert_2^2.
     \label{eq:local-objective}
 \end{equation}
-The local Hessian is constant,
+Writing $b_i=M_i^\top y_i$, the local gradient is $H_i\alpha-b_i$,
+where the Hessian is constant,
 \begin{equation}
     H_i = \nabla^2 f_i(\alpha)=\frac{\sigma^2}{a}K_{mm}+M_i^\top M_i+\frac{\nu}{a}I,
 \end{equation}
 so each $f_i$ is $L_i$-smooth and $\mu_i$-strongly convex with $L_i=\lambda_{\max}(H_i)$ and $\mu_i=\lambda_{\min}(H_i)$. The implementation uses $L_{\max}=\max_i L_i\approx\num{112.73}$ and $\mu_{\min}=\min_i \mu_i\approx\num{0.2000}$ for the baseline Part~I setting. Mean optimality gaps $\frac{1}{a}\sum_i\lVert \alpha_i^t-\alpha^\star\rVert_2$ are reported in Parts~I and~III, whereas Part~II uses the objective error $F(\alpha_t)-F(\alpha^\star)$.
 
-The baseline configuration used throughout most of the report is $(n,m,a)=(100,10,5)$ with $\sigma=0.5$, $\nu=1$, and seed $42$. Every stochastic component (initializations, mini-batches, client sampling, privacy noise) draws from a generator seeded with $42$ plus a fixed experiment-specific offset (a CRC32 checksum of the experiment label), so all reported numbers are reproduced exactly by rerunning the code. The second dataset uses five fixed client blocks of size $20$, while the larger-scale privacy experiment switches to $(n,m,a)=(1000,33,100)$. Table~\ref{tab:setup} collects the notation, datasets, and experiment settings reused below.
+The baseline configuration used throughout most of the report is $(n,m,a)=(100,10,5)$ with $\sigma=0.5$, $\nu=1$, and seed $42$ with deterministic offsets for
+the individual experiments. The matched client experiment varies the
+seed over 200 consecutive integers. The second dataset uses five fixed client blocks of size $20$, while the larger-scale privacy experiment switches to $(n,m,a)=(1000,33,100)$. Table~\ref{tab:setup} collects the notation, datasets, and experiment settings reused below.
 
 \input{tables/table_setup.tex}
 
@@ -112,11 +118,15 @@ The baseline configuration used throughout most of the report is $(n,m,a)=(100,1
     \label{fig:preview-reconstruction}
 \end{figure}
 
-Figure~\ref{fig:preview-reconstruction} makes two preliminary points that matter later. First, the first dataset is a smooth one-dimensional regression problem with moderate Gaussian noise, so the kernel model is well matched to the data. Second, once training is completed, all distributed solvers reconstruct almost the same function on the 250-point test grid. The main differences observed in Part~I therefore come from optimization speed and consensus accuracy, not from a failure of the regression model itself.
+The curves in Figure~\ref{fig:preview-reconstruction} use the mean
+of the fitted coefficient vectors on a common 250-point grid.
+Although the reconstructed functions are visually close, the individual
+agents need not agree on their coefficients. The mean of the individual
+distances captures this disagreement.
 
-\section{Distributed Optimization}\label{sec:distributed}
-\subsection{Algorithms and parameter choices}
-The four Part~I solvers correspond directly to the methods covered in Chapters~2 and~4 of the course notes. DGD iterates
+\section{Distributed optimization}\label{sec:distributed}
+\subsection{Algorithms, parameter choices and graph topology}
+On an undirected network, distributed gradient descent (DGD) iterates
 \begin{equation}
     x_i^{k+1}=\sum_{j=1}^a w_{ij}x_j^k-\eta\nabla f_i(x_i^k),
 \end{equation}
@@ -125,17 +135,30 @@ while gradient tracking augments this recursion with a tracker $g_i^k$,
     x_i^{k+1} &= \sum_j w_{ij}x_j^k-\eta g_i^k,\\
     g_i^{k+1} &= \sum_j w_{ij}g_j^k + \nabla f_i(x_i^{k+1})-\nabla f_i(x_i^k).
 \end{align}
-Dual decomposition enforces consensus through edge multipliers and the incidence matrix $A$, whereas ADMM alternates local primal updates, edge averages, and dual corrections. Because the local objectives are quadratic, all step-size checks can be carried out directly from the stored Hessians and graph matrices. This is especially useful for GT, where the linearized stacked dynamics can be checked through the spectral radius of the reduced transition matrix. Table~\ref{tab:theory} summarizes the implemented hyperparameters and the corresponding theory checks.
+Dual decomposition enforces consensus through edge multipliers and the incidence matrix $A$, whereas ADMM alternates local primal updates, edge averages, and dual corrections. With lazy Metropolis
+weights, $0\preceq W\preceq I$. The DGD error map relative to its fixed
+point is $W\otimes I-\eta\operatorname{diag}(H_i)$. Its eigenvalues
+lie between $-\eta L_{\max}$ and $1-\eta\mu_{\min}$. Thus
+$0<\eta<1/L_{\max}$ is sufficient for contraction. Table~\ref{tab:theory}
+gives the corresponding parameters for each method.
 
 \input{tables/table_theory.tex}
 
-\subsection{Convergence under graph constraints}
+
 
 \paragraph{Line graph.}
-The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean optimality gap of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.9948e-14}. The ordering is the one expected from theory. DGD with a fixed step converges only to a neighborhood whose size depends on the step and on the graph mixing factor. GT removes that steady-state bias in the strongly convex setting. Dual decomposition and ADMM instead solve exact consensus reformulations, so the iterates can drive the consensus error essentially to machine precision.
+The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean optimality gap of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.8856e-14}. The fixed-step DGD recursion at a consensus point would require
+$\nabla f_i(x)=0$ for every agent. In general the local minimizers differ.
+For tracking, summing the updates and initializing $g_i^0=\nabla f_i(x_i^0)$
+preserves $\sum_i g_i^k=\sum_i\nabla f_i(x_i^k)$. At consensus and
+stationarity the global gradient then vanishes.
 
 \paragraph{Penalty selection.}
-The ADMM penalty controls the balance between local objective minimization and consensus enforcement. Figure~\ref{fig:admm-beta} shows that all positive penalties are admissible, but only a moderate range is efficient in finite time: $\beta=1$ and $\beta=10$ both reach machine precision, while $\beta=0.1$ and $\beta=100$ remain visibly slower at the same horizon. This behavior is typical of quadratic consensus problems, where overly small penalties weaken the coupling and overly large penalties overemphasize the constrained subproblem.
+After 3,000 iterations the two middle penalties in
+Figure~\ref{fig:admm-beta}, $\beta=1$ and $10$, reach errors below
+$2\times 10^{-14}$. At the extremes, $\beta=0.1$ leaves error 0.00163
+and $\beta=100$ leaves 0.000551. The endpoint distinguishes the
+extremes but gives little information about which middle value to use.
 
 \noindent
 \begin{minipage}[t]{0.49\linewidth}
@@ -154,27 +177,33 @@ The ADMM penalty controls the balance between local objective minimization and c
 \end{minipage}
 
 \paragraph{Graph topology.}
-The role of connectivity is separated in Figure~\ref{fig:graph-topology}. For DGD, denser communication clearly helps: the final gap decreases from \num{1.4832e-1} on the line graph to \num{1.3767e-1} on the small-world graph and to \num{7.0235e-2} on the complete graph. For GT, the three curves are much closer, all remaining of order \num{1e-3}. This is precisely what the theory predicts: DGD is strongly affected by the spectral gap of the mixing matrix, while GT is much less sensitive once the exact-tracking mechanism is in place.
+In a separate topology comparison (Figure~\ref{fig:graph-topology}),
+the terminal DGD distances are 0.1483 on the line, 0.1377 on the
+small-world graph and 0.0702 on the complete graph. Tracking ends
+between 0.00092 and 0.00109 on these three graphs. The invariant sum
+of the trackers explains the common limit when the iteration converges.
+Its rate still depends on the graph.
 
 \begin{figure}[!htb]
     \centering
-    \begin{subfigure}[t]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,trim=0 0 405 0,clip]{part1_graph_structure_comparison.pdf}
-    \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,trim=405 0 0 0,clip]{part1_graph_structure_comparison.pdf}
-    \end{subfigure}
+    \includegraphics[width=.98\linewidth]{part1_graph_structure_comparison.pdf}
     \caption{Graph-topology comparison.}
     \label{fig:graph-topology}
 \end{figure}
 
 \paragraph{Directed communication, losses, and push-sum.}
-Robustness beyond the symmetric connected setting is tested by introducing directed communication, packet losses, and asynchrony. Figure~\ref{fig:failures} isolates that experiment. Once the assumptions behind a symmetric doubly stochastic mixing matrix are violated, plain DGD degrades substantially. The directed-only curve and the directed-plus-loss-plus-asynchrony curve barely improve over the horizon. Push-sum, however, restores a stable descent profile in the directed case because it corrects the loss of average preservation induced by non-doubly-stochastic communication.
+In Figure~\ref{fig:failures} directed DGD uses a row-stochastic
+matrix $R$. The asynchronous case drops each incoming nonlocal
+message with probability 0.2, renormalizes the row and activates each
+agent with probability 0.8. Push-sum uses a different graph and
+reliable communication. The fixed-graph comparison below separates
+the effect of the weighting rule from the choice of edges.
 
 \paragraph{Trajectory scaling.}
-The dependence on $n$ is examined under the rank rule $m=\lceil \sqrt{n}\rceil$. Figure~\ref{fig:scaling-trajectories} plots the $200$-step DGD trajectories for six problem sizes and should be read as a fixed-budget stress test. The curves initially improve as the model rank grows from the smallest regime, but the benefit disappears once the higher-dimensional consensus problem becomes too demanding for the fixed iteration budget.
+Figure~\ref{fig:scaling-trajectories} holds the budget at 200 DGD
+steps as $m=\lceil\sqrt{n}\rceil$. The number of agents rises from
+5 to 100, and the step falls from 0.001405 to $8.37\times10^{-6}$.
+The final distances depend on all three choices.
 
 \noindent
 \begin{minipage}[t]{0.49\linewidth}
@@ -193,27 +222,25 @@ The dependence on $n$ is examined under the rank rule $m=\lceil \sqrt{n}\rceil$.
 \end{minipage}
 
 \paragraph{Endpoint statistics.}
-Figure~\ref{fig:scaling-endpoints} compresses the same study into final metrics and runtimes. The final metric improves from \num{1.8296} at $n=100$ to \num{0.9098} at $n=1000$, but then worsens to \num{1.9603}, \num{3.4531}, and \num{2.4861} for $n=3000$, $10000$, and $30000$. At the same time the runtime grows from \num{1.88e-3}\,s to \num{9.57e-2}\,s (absolute times are machine dependent). The correct interpretation is not that larger problems are intrinsically impossible, but that a fixed $200$-iteration budget becomes insufficient once both the feature dimension and the network size are enlarged.
+Figure~\ref{fig:scaling-endpoints} compresses the same study into final metrics and runtimes. The final metric improves from \num{1.8296} at $n=100$ to \num{0.9098} at $n=1000$, but then worsens to \num{1.9603}, \num{3.4531}, and \num{2.4861} for $n=3000$, $10000$, and $30000$. The recorded runtime rises from 0.00268 to 0.10237 seconds.
+Each size uses a fresh landmark draw and changes the coefficient
+dimension. Absolute errors across different bases therefore reflect
+both the representation and the fixed iteration limit.
 
 \begin{figure}[!htb]
     \centering
-    \begin{subfigure}[t]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,trim=0 0 405 0,clip]{part1_bonus_n_dependency.pdf}
-    \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,trim=405 0 0 0,clip]{part1_bonus_n_dependency.pdf}
-    \end{subfigure}
+    \includegraphics[width=.80\linewidth]{part1_bonus_n_dependency.pdf}
     \caption{Scaling endpoint statistics.}
     \label{fig:scaling-endpoints}
 \end{figure}
 
 
 
-\section{Federated Learning}\label{sec:federated}
-\subsection{FedAvg model and learning rates}
-The second dataset already comes partitioned into five local datasets $(X_c,Y_c)$. The server therefore does not access raw data and only aggregates model updates. In FedAvg, client $c$ starts round $t$ from the current server model $\alpha^t$ and performs $E$ local SGD epochs on batches of size $B$,
+\FloatBarrier
+\input{tracking}
+\section{Federated learning}\label{sec:federated}
+\subsection{Local updates, participation and objective error}
+The second dataset has five clients with local samples $(X_c,Y_c)$. The server aggregates their model updates. In FedAvg, client $c$ starts round $t$ from the current server model $\alpha^t$ and performs $E$ local gradient steps on batches of size $B$,
 \begin{equation}
     \alpha_{c,\ell+1}=\alpha_{c,\ell}-\eta_t \nabla f_{B_\ell,c}(\alpha_{c,\ell}),
 \end{equation}
@@ -221,9 +248,21 @@ after which the server computes the weighted average
 \begin{equation}
     \alpha^{t+1}=\sum_{c\in S_t}\frac{n_c}{\sum_{j\in S_t} n_j}\,\alpha_{c,E}^{\,t}.
 \end{equation}
-Here $S_t$ is the set of selected clients and $n_c$ is the local sample count. In the experiments all clients have $n_c=20$, so the aggregation is uniform whenever the selected clients have equal size. The learning-rate audit in Table~\ref{tab:theory} gives $L_{\max}^{\mathrm{FL}}\approx\num{79.73}$ and confirms that the implemented initial rate $\eta_0=\num{0.002}$ is safely below the standard smooth convex reference bound \num{0.0251}.
+Here $S_t$ is the set of selected clients and $n_c$ is the local sample count. In the experiments all clients have $n_c=20$, so the aggregation is uniform whenever the selected clients have equal size. Table~\ref{tab:theory} gives $L_{\max}^{\mathrm{FL}}\approx79.73$.
+The initial rate 0.002 is below $2/L_{\max}^{\mathrm{FL}}$ for the
+full-batch map. For $B=15$ each client takes one independent sample
+without replacement per step, scaling its data gradient by $20/15$.
+An epoch in the implementation thus denotes one local step. The server
+averages the resulting parameters after $E$ steps.
 
-\subsection{Objective-error comparisons}
+This distinction matters for comparing configurations. A run with
+$C$ clients per round uses $150CE$ local gradients, each based on
+$B$ observations. At $C=5$ and $E=50$ the full-batch run processes
+750,000 row contributions. Using $C=3$ at the same batch size processes
+450,000. Partial participation changes the distribution of the aggregate
+as well as the work per communication round.
+
+
 \begin{figure}[!htb]
     \centering
     \begin{subfigure}[t]{0.48\linewidth}
@@ -266,9 +305,13 @@ The natural correction for client drift is SCAFFOLD, whose local update subtract
     -
     \eta\bigl(\nabla f_{B_\ell,c}(\alpha_{c,\ell})-h_c+h\bigr),
 \end{equation}
-so that client drift is corrected rather than merely averaged out at the server.
+where $h_c$ estimates the local gradient and $h$ is the average control.
 
-Figure~\ref{fig:scaffold} shows that control variates change the picture qualitatively. With SCAFFOLD, the method benefits from large local epoch budgets instead of drifting away from the global objective. At $E=50$, SCAFFOLD reaches \num{2.4461e-5} for $C=5$ and \num{2.3601e-5} for $C=3$, so even partial participation remains well controlled. This is consistent with a non-IID client partition, where plain FedAvg suffers from client drift.
+At $E=50$, the full-batch SCAFFOLD run reaches
+\num{2.4461e-5} for $C=5$ and \num{2.3601e-5} for $C=3$
+(Figure~\ref{fig:scaffold}). The partial-participation FedAvg curve
+above uses a smaller batch. To isolate the effect of control variates,
+the next experiment pairs both methods on identical full batches.
 
 \begin{figure}[!htb]
     \centering
@@ -285,9 +328,15 @@ Figure~\ref{fig:scaffold} shows that control variates change the picture qualita
 \end{figure}
 
 \FloatBarrier
-\section{Differential Privacy}\label{sec:dp}
-\subsection{Noisy consensus updates and schedule checks}
-Part~III returns to the first dataset and perturbs inter-agent communication with Laplace noise. The implemented DP-DGD update follows the static-consensus construction studied in the course notes and in the supplied Wang--Nedi\'{c} paper. Each agent sends the noisy state $\chi_i^k = x_i^k + \zeta_i^k$ and performs
+\input{clients}
+\FloatBarrier
+\section{Noisy consensus and label privacy}\label{sec:dp}
+\subsection{Noisy updates and the cost of disclosure}
+On the first dataset each agent broadcasts its current vector plus
+independent Laplace noise of scale $\nu_k$ per coordinate. Following
+the static-consensus construction of Wang and Nedi\'c
+(\href{https://arxiv.org/abs/2202.01113}{arXiv:2202.01113}), the update
+uses incoming broadcasts $\chi_j^k$,
 \begin{equation}
     x_i^{k+1}
     =
@@ -304,18 +353,26 @@ with schedules
     \nu_k=\frac{0.01}{\epsilon}\bigl(1+0.001k^{0.1}\bigr).
     \label{eq:dp-schedules}
 \end{equation}
-The parameter regime follows Theorem~2(3) of the supplied DP paper, while the course notes formulate the same summability conditions at the level of convergence and privacy bounds. The required asymptotic conditions are
+The symbol $\epsilon$ in this schedule indexes the noise level.
+The first two sequences have orders $k^{-1}$ and $k^{-0.9}$ while
+the noise scale has order $k^{0.1}$. Thus
 \begin{equation}
     \sum_k \alpha_k = \infty,\qquad
     \sum_k \gamma_k = \infty,\qquad
     \sum_k \frac{\alpha_k^2}{\gamma_k} < \infty,\qquad
     \sum_k \frac{\alpha_k}{\nu_k} < \infty.
 \end{equation}
-The verification notes confirm that the implemented exponents satisfy these requirements. On the $3000$-step horizon used in the experiments, the audit gives $\sum_{k=1}^{3000}\alpha_k^2/\gamma_k=\num{4.2484e-3}$ and, for $\epsilon=1$, $\sum_{k=1}^{3000}\alpha_k/\nu_k=\num{2.7664e2}$. This does not by itself certify end-to-end differential privacy of the full experimental pipeline, but it does verify that the chosen schedules match the assumptions used by the theorems.
+The last two summands have order $k^{-1.1}$, and
+$\sum_k\gamma_k^2\nu_k^2$ converges with summand $O(k^{-1.6})$.
+At 3,000 steps $\sum\alpha_k^2/\gamma_k=\num{4.2484e-3}$ and
+$\sum\alpha_k/\nu_k=276.64$ at $\epsilon=1$. Summability alone
+does not specify a privacy budget.
 
-\subsection{Privacy--utility trade-off}
-\paragraph{Baseline regime.}
-The baseline trade-off is shown in the left panel of Figure~\ref{fig:dp-tradeoff}. The ranking is monotone in the privacy parameter, exactly as expected from the schedule \eqref{eq:dp-schedules}: smaller $\epsilon$ means larger noise scale $\nu_k$ and therefore a larger steady optimization error. The final gap is \num{0.2051} without privacy, then rises to \num{0.2095} for $\epsilon=10$, \num{0.2449} for $\epsilon=1$, and \num{2.0064} for $\epsilon=0.1$. The curves show that this is not only an endpoint effect. For the smallest $\epsilon$, the trajectory turns upward fairly early, meaning that the noise floor dominates the optimization progress well before the time horizon is exhausted.
+\paragraph{Baseline.}
+Figure~\ref{fig:dp-tradeoff} compares mean local coefficient errors.
+At the final iteration the baseline error is 0.2051 with no added
+noise and 0.2095, 0.2449 and 2.0064 for $\epsilon=10,1,0.1$.
+The figure records one seeded path per setting.
 
 \begin{figure}[!htb]
     \centering
@@ -331,17 +388,24 @@ The baseline trade-off is shown in the left panel of Figure~\ref{fig:dp-tradeoff
     \label{fig:dp-tradeoff}
 \end{figure}
 
-\paragraph{Larger-scale extension and audit limits.}
-The right panel of Figure~\ref{fig:dp-tradeoff} repeats the same experiment for $(n,m,a)=(1000,33,100)$. The qualitative picture is unchanged. The non-private reference ends at \num{0.6935}, while the private gaps become \num{0.6935}, \num{0.7364}, and \num{1.9800} for $\epsilon=10,1,0.1$. The larger-scale experiment therefore does not overturn the conclusions of the baseline one; it magnifies them by using a larger graph and a higher-dimensional model.
-
-One caveat remains essential. The numerical audit reports empirical quantities under an \emph{unclipped bounded-sensitivity audit}. These diagnostics are useful for checking consistency with the theorem assumptions, but they are not a formal proof that every part of the experimental pipeline is rigorously private. The precise claim supported by the data is narrower: under the bounded-sensitivity assumption used by the implementation, the theorem-aligned schedules preserve the convergence pattern while exhibiting the expected privacy--utility degradation.
+For $(n,m,a)=(1000,33,100)$ the noiseless error is 0.6935.
+With increasing noise the corresponding values are 0.6935, 0.7364
+and 1.9800. The optimization error is already appreciable in the absence
+of noise, so the terminal distance also reflects incomplete convergence.
 
 \FloatBarrier
 \input{tables/table_results.tex}
 \FloatBarrier
-\vspace{-0.4em}
+\input{label_privacy}
 
-\section{Conclusion}
-Taken together, the experiments show a consistent picture. In distributed optimization, exact-consensus methods dominate DGD on the quadratic kernel model: ADMM is the most accurate baseline solver, dual decomposition is the next best exact method, and GT removes the nonzero error floor of DGD. In federated learning, larger local epoch budgets are highly effective once the learning rate is controlled, but heterogeneity makes plain FedAvg fragile when batches or participating clients are reduced; SCAFFOLD corrects that drift. In the private setting, the theorem-aligned schedules remain numerically consistent with the convergence and privacy assumptions, but stronger privacy worsens the optimization gap. The large-$n$ study should be read as a fixed-budget stress test, and the privacy discussion remains an empirical audit rather than a full certification.
+\paragraph{Implications.}
+Each comparison controls a different resource. Scaling improves tracking
+after curvature information has been shared. Control variates reduce
+variation across client selections at a fixed number of local steps.
+For private labels, limiting repeated access to the responses gives
+a much larger accuracy gain than redistributing noise across broadcasts.
+The privacy bound uses the Laplace likelihood argument of Dwork and
+Roth, \href{https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf}{\emph{The Algorithmic Foundations of Differential Privacy}},
+\S\,3.3.
 
 \end{document}

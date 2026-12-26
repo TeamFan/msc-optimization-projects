@@ -1,0 +1,109 @@
+\paragraph{A finite privacy budget for one changed label.}
+\label{sec:labels}
+The preceding noise sweep leaves the neighbouring data sets unspecified.
+For a concrete release problem, take the inputs, landmarks, partition and
+graph as public. Clip responses to $[-3,3]$ and let neighbouring data sets
+differ in one response. This bound leaves both samples unchanged.
+Initialize at zero and disclose only the broadcasts
+$\chi_i^k=x_i^k+\xi_i^k$, $1\le k\le T=3000$, with independent Laplace
+coordinates of scale $s_{ik}$. The first state is public. The privacy
+calculation concerns fresh, hidden random draws. The seeded runs in
+Figure~\ref{fig:dp-tradeoff} illustrate optimization trajectories.
+
+Let $u_{ij}$ be the column vector of kernel evaluations for row $j$ at
+site $i$. Condition on identical earlier broadcasts. Incoming messages
+then agree at every site, and the response to a unit label change is
+zero outside the owner. At the owner it satisfies
+\[
+ D_{ij}^{1}=0,\qquad D_{ij}^{k+1}=
+ [(1-\gamma_k(1-w_{ii}))I-\alpha_k H_i]D_{ij}^k+\alpha_k u_{ij}.
+\]
+Set $d_{ikj}=6\|D_{ij}^k\|_1$. The log likelihood ratio at each step is
+at most $d_{ikj}/s_{ik}$ by the triangle inequality for the Laplace
+density. Multiplying conditional densities proves pure label privacy
+with budget
+\[
+ \varepsilon_{\rm tr}=\max_{i,j}\sum_{k=2}^T d_{ikj}/s_{ik}.
+\]
+The maximum stays outside the sum because the same label differs
+throughout. Additional disclosures of local states, objective gaps or
+noise seeds fall outside this calculation. With the nominal noise
+parameter set to one, the resulting bounds are 44,172 and 115,504
+for the small and large graphs, respectively.
+
+\subsection{Allocating noise for a fixed transcript budget}
+We compare mechanisms at $\varepsilon_{\rm tr}=1$ using the mean of the
+last broadcasts, a function of the transcript alone. Let $A_{ik}$ be
+the squared Frobenius norm of the linear map from $\xi_i^k$ to that
+mean. It is computed backwards from the averaging map. For a stacked
+state the transition matrix is
+$F_k=I+\gamma_k(W-I)\otimes I_m-\alpha_k H$,
+and the noise enters through
+$\gamma_k(W-\operatorname{diag}W)\otimes I_m$ before the last broadcast.
+Here $\operatorname{diag}W$ retains only the diagonal. The final
+noise enters the mean directly with $A_{iT}=m/a^2$. Independence gives
+mean squared coefficient error
+\[
+ \|\bar x^T_{\rm noiseless}-\alpha^\star\|^2+
+ 2\sum_{i,k} A_{ik}s_{ik}^2.
+\]
+The initial deterministic bias and variance use the same clipped-data
+minimizer as their target. The state response here propagates messages through the network. The
+privacy recursion conditions on them, which accounts for the different
+transition matrices.
+
+Each site minimizes its variance separately. Suppress $i$ and mix its
+label constraints with nonnegative weights $p_j$ of sum one. Write
+$u_k=\sum_jp_j d_{kj}$ and $L=\sum_{k=2}^T A_k^{1/3}u_k^{2/3}$.
+Hölder's inequality gives
+$L^3\le (\sum A_ks_k^2)(\sum u_k/s_k)^2\le \sum A_ks_k^2$.
+For any mixture, choose
+$s_k=c(u_k/A_k)^{1/3}$ with the smallest common $c$ satisfying all
+label constraints. The code transfers weight from a slack active
+constraint to the most costly one, maximizing $L$ along each segment,
+until the feasible variance and its lower bound differ by at most
+$10^{-7}$ in relative terms.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Root mean squared coefficient error for a unit label budget.
+The first two columns rescale the nominal time profile globally and
+per site. The third optimizes over site and time. The last releases
+each clipped label once and solves the pooled quadratic.}
+\label{tab:label}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$(n,m,a)$ & Common scale & Site scale & Optimized & One release \\
+\midrule
+$(100,10,5)$ & 8,467 & 5,767 & 5,732 & 4.130 \\
+$(1000,33,100)$ & 15,351 & 10,429 & 10,202 & 3.972 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{One-time perturbation.}
+A different protocol uses independent Laplace noise of scale six on
+each clipped response once. Only one coordinate can change by six.
+All subsequent optimization uses the perturbed responses. For
+$G=\sum_i H_i$, the squared error in expectation is
+$72\|G^{-1}K_{nm}^\top\|_F^2$.
+Table~\ref{tab:label} shows that the release protocol matters more
+than optimizing the noise profile for the last mean. The one-time
+mechanism shares noisy labels and permits a centralized solve. A setting
+that prohibits sharing individual responses even after perturbation
+requires a different communication protocol.
+
+\paragraph{Releasing coefficients at a trusted server.}
+If a server already holds the unperturbed data it can release a noisy
+model directly. Write $L_0=G^{-1}K_{nm}^\top$ and let $U$ be orthogonal
+and public. Perturb the coordinates of $U^\top L_0 y$ independently with
+Laplace scales $s_r$, then rotate back. Label $j$ can change coordinate
+$r$ by at most $6|(U^\top L_0)_{rj}|$. The same scale optimization applies
+with all error weights equal to one, since an orthogonal map preserves
+squared error. Directly using the coefficient axes gives root mean
+squared errors of 5.805 and 10.978. Using the left singular vectors
+of $L_0$ reduces these to 2.696 and 1.626. The basis depends only on
+the public design. The variance certificate optimizes the scales for
+each fixed basis, leaving the choice of basis open. This protocol
+protects the released model. It requires trusting the server with the
+labels before publication.

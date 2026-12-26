@@ -1,0 +1,68 @@
+\subsection{Step stability and a common change of coordinates}
+\label{sec:tracking}
+For quadratic losses a spectral calculation separates the effect of the
+step size from that of the coordinates. Put $M=W\otimes I_m$ and
+$H=\operatorname{diag}(H_1,\dots,H_a)$. The tracking recursion preserves
+$\sum_i(g_i-H_ix_i)$, so errors relative to the consensus optimum lie
+in the subspace where this sum vanishes. Eliminating the tracker shows
+that a mode with factor $z$ and nonzero vector $v$ satisfies
+\[
+  [(zI-M)^2+\eta(z-1)H]v=0.
+\]
+The root $z=1$ would require a consensus vector and a zero tracker. On
+the invariant subspace this implies $\sum_i H_i v_1=0$, hence $v=0$.
+For symmetric mixing with $-I\prec M\preceq I$ and connected graph, the
+upper endpoint of the stable step interval is
+\[
+ \eta_* = \frac{1}{2\lambda_{\max}((I+M)^{-1}H(I+M)^{-1})}.
+\]
+Indeed, at $-1$ the matrix polynomial is $(I+M)^2-2\eta H$.
+It is positive definite below the endpoint and remains so for every
+real $z<-1$, since $2(I+M)-\eta H\succ0$ follows from
+$\eta H\prec (I+M)^2/2\preceq I+M$. For $z>1$ both terms are positive.
+If a root is nonreal, premultiplying by the conjugate transpose of a
+unit eigenvector yields a real scalar quadratic. Its conjugate roots
+have product $v^* M^2v-\eta v^* Hv<1$. At the endpoint $-1$ is a root.
+Above it the smallest eigenvalue at $-1$ is negative and becomes
+positive as $z\to-\infty$, giving an unstable real root.
+
+On the line graph the endpoint is 0.006134, in agreement with the
+spectral search in Table~\ref{tab:theory}. We also transform all clients
+by $x=P u$, with $P=(a^{-1}\sum_i H_i)^{-1/2}$. In the new coordinates
+the mean Hessian is the identity. Equivalently, the primal update in
+the original coordinates uses $P^2g_i$ while the tracker stays in the
+original coordinates. Computing $P$ needs a one-time sum of 55 distinct
+Hessian entries per client. Selecting the step by the spectral radius
+additionally uses the public local Hessians and the graph.
+
+For each coordinate system we compare the 99 steps
+$0.01\eta_*,\ldots,0.99\eta_*$ using the radius on the invariant
+subspace. The chosen fractions are 0.99 in the original coordinates
+and 0.30 after scaling. The latter gives $\eta=0.09249$ and a radius of
+0.96301. Starting from identical primal values, scaled tracking reaches
+a mean coefficient error below $10^{-5}$ at round 298. At half of the
+scaled stability limit it takes 305 rounds. Without scaling, even the
+spectrally selected step ends at $5.43\times10^{-4}$ after 3,000 rounds.
+The coordinate change accounts for most of the gain.
+
+\paragraph{Tracking on fixed directed edges.}
+To retain the edges of directed DGD, set $C_{ij}=R_{ij}/\sum_kR_{kj}$.
+Push-sum mixes the numerator and the normalizing mass with $C$.
+For tracking, mix the primal vectors with $R$ and the trackers with $C$.
+The rows of $R$ preserve consensus and the columns of $C$ preserve
+the tracker sum. Writing $A=R\otimes I_m$ and $B=C\otimes I_m$,
+the error map in the chosen coordinates is
+\[
+ \begin{pmatrix} A&-\eta I\\ H(A-I)&B-\eta H \end{pmatrix}.
+\]
+We evaluate its radius on the same invariant subspace as above, using
+the transformed Hessian blocks when scaling. The symmetric endpoint
+formula requires a common symmetric matrix and does not apply here.
+
+With reliable edges, the same initialization and $\eta=0.2/L_{\max}$,
+the final errors after 3,000 steps are 0.1561 for directed DGD, 0.0583
+for push-sum and 0.00616 for tracking. Scaling and using a step of 0.05
+lowers the tracking radius from 0.99963 to 0.94964. The error crosses
+$10^{-5}$ at step 219. Each tracking round sends two vectors per edge,
+compared with one vector and one scalar for push-sum. Equal round
+counts therefore allow different communication volumes.

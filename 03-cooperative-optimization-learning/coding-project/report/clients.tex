@@ -1,0 +1,52 @@
+\subsection{Client sampling and the limiting effect of local updates}
+A comparison at fixed batch size separates participation from
+mini-batch variation. With a full batch, let $P_i=(I-\eta H_i)^E$ and
+$R_i=H_i^{-1}(I-P_i)$. Each client's return after $E$ steps is exactly
+$P_i\alpha+R_i b_i$ for FedAvg. SCAFFOLD replaces $b_i$ by $b_i+h_i-h$
+and updates the local control by
+$h_i^+=h_i-h+(\alpha-\alpha_i^+)/(E\eta)$.
+The global control stays equal to the mean of all five controls, including
+those of unselected clients. Computing these affine maps once allows
+repeated trials with identical client draws.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Objective gaps at round 150 with three of five clients and full
+batches. Entries are medians and 10th--90th percentiles over 200 shared
+client sequences (seeds 42--241). The last column counts runs with a
+smaller SCAFFOLD gap.}
+\label{tab:clients}
+\begin{tabular}{@{}rlll@{}}
+\toprule
+$E$ & FedAvg & SCAFFOLD & Wins \\
+\midrule
+1 & $2.607\ [2.521,2.678]$ & $2.592\ [2.586,2.598]$ & 114/200 \\
+5 & $.1287\ [.0795,.2057]$ & $.0856\ [.0850,.0865]$ & 171/200 \\
+50 & $.2169\ [.0498,.3979]$ & $10^{-5}\times 2.415\ [2.353,2.561]$ & 200/200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $E=1$ both procedures still have large objective gaps. At $E=50$
+the FedAvg median increases relative to $E=5$ while SCAFFOLD improves
+in every paired comparison (Table~\ref{tab:clients}). With full participation and $E=1$, averaging cancels the controls at
+every round because their global value equals their client mean. Both
+methods then take the same global step. Partial participation breaks
+this cancellation. Paired random draws measure its effect without
+changing either the batch size or the initial model.
+
+The runs share
+the same number of rounds. The longer local loop uses ten times as
+many local gradients as the five-step loop.
+
+Even with full participation, FedAvg need not converge to the pooled
+minimizer. Its fixed point solves
+$\sum_i (I-P_i)\alpha_\infty=\sum_i R_i b_i$.
+For $E=1$ this is the centralized normal equation. With 50 steps and
+$\eta=0.002$ its limiting objective gap is $6.60\times10^{-4}$.
+The round-150 gap of $5.75\times10^{-4}$ is slightly smaller. A low
+finite-time error can therefore occur along a trajectory approaching
+a biased limit. To see that the full-participation limit exists, each
+$P_i$ has spectral norm below one for the chosen full-batch step. Their
+average also has norm below one by the triangle inequality. The affine
+server update is thus a contraction.
