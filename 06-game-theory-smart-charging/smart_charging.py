@@ -1,7 +1,6 @@
 import csv
 import datetime
 import numpy as np
-import matplotlib.pyplot as plt
 import os
 
 # Production capacities for 2022 (MW), variable costs (€/MWh), and combustion-only
@@ -380,6 +379,7 @@ def water_filling(ev_row, baseline_total_load_mw, epsilon=0.1, kw_to_mw=1 / 1000
     return profile
 
 def plot_f_co2(ctx, output_path="results/f_co2_curve.png"):
+    import matplotlib.pyplot as plt
     """Plots f_CO2(load): total CO2 emissions per hour as a function of load."""
     p_hat = ctx["p_hat"]
     assets = ctx["assets"]
@@ -409,6 +409,7 @@ def plot_f_co2(ctx, output_path="results/f_co2_curve.png"):
     plt.close()
 
 def plot_marginal_co2_rate(ctx, output_path="results/co2_marginal_rate.png"):
+    import matplotlib.pyplot as plt
     """Plots the (piecewise-constant) marginal CO2 rate (gCO2/kWh) as a function of load."""
     p_hat = ctx["p_hat"]
     cumulative_rates = ctx["cumulative_rates"]
@@ -447,6 +448,7 @@ def plot_marginal_co2_rate(ctx, output_path="results/co2_marginal_rate.png"):
 
 def plot_valley_filling_demo(year=2019, season="winter", output_path="results/valley_filling_demo.png",
                              ev_limit=DEFAULT_SIM_FLEET_SIZE, nuclear_availability=0.5, max_k=10):
+    import matplotlib.pyplot as plt
     """Generates a valley-filling illustration (NF load vs NF+BRD EV load)."""
     print(f"Generating Valley Filling Demo for {year} {season}...")
 
@@ -495,6 +497,7 @@ def plot_valley_filling_demo(year=2019, season="winter", output_path="results/va
     plt.close()
 
 def plot_water_filling(nf_load, brd_profiles, fleet_scale, year, season, output_path):
+    import matplotlib.pyplot as plt
     """BRD equilibrium seen as water-filling: EV energy fills the valleys of the non-flexible load."""
     total = total_load_mw(nf_load, brd_profiles, fleet_scale)
     slots = np.arange(len(nf_load))
@@ -514,6 +517,7 @@ def plot_water_filling(nf_load, brd_profiles, fleet_scale, year, season, output_
     plt.close()
 
 def plot_convergence(history, output_path="results/brd_convergence.png"):
+    import matplotlib.pyplot as plt
     """Plots the convergence history of the BRD algorithm."""
     plt.figure(figsize=(8, 5))
     plt.plot(range(1, len(history) + 1), history, marker='o', color='#5e60ce', linewidth=2)
@@ -528,6 +532,7 @@ def plot_convergence(history, output_path="results/brd_convergence.png"):
     plt.close()
 
 def plot_co2_comparison(results, output_path="results/co2_comparison.png"):
+    import matplotlib.pyplot as plt
     """Generates a bar chart comparing CO2 emissions across scenarios and policies."""
     scenarios = [f"{r['year']} {r['season'].capitalize()}" for r in results]
     pc = [r['pc_co2'] / 1e6 for r in results]
@@ -555,6 +560,7 @@ def plot_co2_comparison(results, output_path="results/co2_comparison.png"):
     plt.close()
 
 def plot_load_curves(nf_load, pc_profiles, op_profiles, brd_profiles, year, season, fleet_scale, fleet_size, output_path, ctx=None):
+    import matplotlib.pyplot as plt
     """Visualizes the load profiles for a specific scenario."""
     total_pc = nf_load + (np.sum(pc_profiles, axis=0) * fleet_scale) / 1000
     total_op = nf_load + (np.sum(op_profiles, axis=0) * fleet_scale) / 1000
@@ -587,6 +593,7 @@ def plot_load_curves(nf_load, pc_profiles, op_profiles, brd_profiles, year, seas
     plt.close()
 
 def plot_ev_load_comparison(pc_profiles, op_profiles, brd_profiles, year, season, sim_fleet_size, output_path):
+    import matplotlib.pyplot as plt
     """Visualizes only the EV charging profiles to compare policy behaviors."""
     pc_agg = np.sum(pc_profiles, axis=0)
     op_agg = np.sum(op_profiles, axis=0)
@@ -645,6 +652,7 @@ def brd_coordination(ev_data, nf_load, fleet_scale, ctx=None, epsilon=0.1, eta=1
     return profiles, history
 
 def run_sensitivity_analysis():
+    import matplotlib.pyplot as plt
     print("\n" + "="*80)
     print("RUNNING NUCLEAR AVAILABILITY SENSITIVITY ANALYSIS")
     print("="*80)
