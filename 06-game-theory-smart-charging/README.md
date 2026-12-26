@@ -29,6 +29,7 @@ winter days) and the EV arrival/departure/energy scenarios of the practical.
 
 ```bash
 python smart_charging.py       # ~1 min, writes results/
+python dispatch_scores.py      # fixed-policy comparison and plant-rate optimum
 python centralized_check.py    # ~10 s, BRD vs. centralized LP optimum (HiGHS)
 ```
 
@@ -38,7 +39,7 @@ sensitivity, `summary.csv`, `intermediate_metrics.csv` (emissions, EV carbon
 intensity, peak/mean/std of the load) and `threshold_metrics.csv` (hours and
 MW·h above the nuclear and gas merit-order thresholds).
 
-## Results (daily CO₂, tonnes)
+## Cumulative course score (daily CO₂, tonnes)
 
 | Scenario | PC | OP | BRD | BRD vs. PC |
 |---|---|---|---|---|
@@ -52,5 +53,13 @@ BRD attains the centralized LP optimum in every scenario (relative gap below
 policies, keeps the peak load within 2 % of the non-flexible peak (PC: +40–57 %,
 OP-22: +143–234 %) and never crosses the gas threshold. The gain over PC shrinks
 as nuclear availability increases (21.7 % at 0.3 → ~0 % at 0.9).
+
+Using each plant’s own combustion rate changes the summer ranking.
+With the same charging profiles, plug-and-charge scores below BRD on
+both summer days. A flow through zero-rate capacity attains the plant
+optimum on three days. In winter 2020 a maximum-flow bound and the BRD
+schedule agree at 40,615.63 tonnes. The plant-rate calculation uses the
+last rate for backup demand above capacity. Daily results, backup energy
+and lower bounds are in `results/dispatch_scores.csv`.
 
 The report is [`report/smart_charging_report.pdf`](report/smart_charging_report.pdf).

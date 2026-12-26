@@ -3,13 +3,13 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{float}
 \usepackage{booktabs}
-\usepackage[margin=1in]{geometry}
+\usepackage[hmargin=1in,vmargin=.95in]{geometry}
 \usepackage{placeins}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{subcaption}
 \usepackage[font=small]{caption}
-\usepackage{listings}
+\usepackage{microtype}
 \usepackage{xcolor}
 
 \graphicspath{{../results/}}
@@ -19,21 +19,6 @@
 \setlength{\floatsep}{8pt plus 2pt minus 2pt}
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
 
-\lstdefinestyle{pycode}{
-  language=Python,
-  basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color{blue!70!black},
-  commentstyle=\color{green!40!black},
-  stringstyle=\color{orange!60!black},
-  numbers=left,
-  numberstyle=\tiny\color{gray},
-  stepnumber=1,
-  numbersep=8pt,
-  showstringspaces=false,
-  breaklines=true,
-  frame=single
-}
-
 \newtheorem{proposition}{Proposition}
 
 \title{Decentralized Smart EV Charging}
@@ -42,15 +27,13 @@
 
 \begin{document}
 \maketitle
-\tableofcontents
-\clearpage
 
 \section{Model and Game Analysis}
 \label{sec:model_game}
 
-We consider one day split into $T=48$ half-hour slots ($\delta=0.5$ h). For each EV $j\in\{1,\dots,J\}$, $\ell^{\mathrm{EV}}_j(t)$ is charging power (kW) at slot $t$. Let $\tilde \ell_{\mathrm{NF}}(t)$ be the non-flexible load forecast and define total load
+We consider one day split into $T=48$ half-hour slots ($\delta=0.5$ h). For each EV $j\in\{1,\dots,J\}$, $\ell^{\mathrm{EV}}_j(t)$ is charging power (kW) at slot $t$. Let $\tilde \ell_{\mathrm{NF}}(t)$ be the non-flexible load forecast in MW. Each simulated profile represents $N/J$ vehicles. With $c=N/(1000J)$ MW per simulated kW, total load is
 \[
-L(t)=\tilde \ell_{\mathrm{NF}}(t)+\sum_{m=1}^J \ell^{\mathrm{EV}}_m(t).
+L(t)=\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m=1}^J \ell^{\mathrm{EV}}_m(t).
 \]
 The CO$_2$ objective uses the convex piecewise-linear function $f_{\mathrm{CO}_2}(\cdot)$ derived from the merit-order approximation in the reference document.
 
@@ -78,11 +61,11 @@ The hourly emission score implemented in code is the piecewise-linear map
 \begin{equation}
 \label{eq:fco2_piecewise}
 f_{\mathrm{CO}_2}(\ell)
-=1000\sum_{i=1}^{I}\gamma_i\,q_i(\ell),
+=1000\left(\sum_{i=1}^{I}\gamma_i\,q_i(\ell)+\gamma_I[\ell-\hat P_I]_+\right),
 \end{equation}
 where $[\cdot]_+=\max(\cdot,0)$. On interval $\ell\in[\hat P_{i-1},\hat P_i]$, the slope is $1000\gamma_i$. Since all $r_i\ge 0$, the sequence $(\gamma_i)$ is nondecreasing, which gives convexity. The factor 1000 converts MW to kW, so $f_{\mathrm{CO}_2}$ is in gCO$_2$eq/h.
 
-Equation~\eqref{eq:fco2_piecewise} is a broken-line function with slope changes at breakpoints $(\hat P_i)$. In code, assets are first sorted; then cumulative capacities (\texttt{p\_hat}) and cumulative rates are built before segment-wise accumulation (Appendix~A).
+Equation~\eqref{eq:fco2_piecewise} is a broken-line function with slope changes at breakpoints $(\hat P_i)$. In code, assets are first sorted; then cumulative capacities (\texttt{p\_hat}) and cumulative rates are built before segment-wise accumulation.
 
 Daily emissions are then computed by time aggregation:
 \[
@@ -106,14 +89,14 @@ Given the profiles of other EVs, EV $j$ solves
 \mathcal P_j:\quad
 \min_{\ell^{\mathrm{EV}}_j}
 \sum_{t=1}^{T} f_{\mathrm{CO}_2}\!\left(
-\tilde \ell_{\mathrm{NF}}(t) + \sum_{m\neq j}\ell^{\mathrm{EV}}_m(t)+\ell^{\mathrm{EV}}_j(t)
+\tilde \ell_{\mathrm{NF}}(t) + c\sum_{m\neq j}\ell^{\mathrm{EV}}_m(t)+c\ell^{\mathrm{EV}}_j(t)
 \right)
 \quad
 \text{s.t. }\;
 \big(\ell^{\mathrm{EV}}_j(t)\big)_{t=1}^{T}\in \mathcal L_j.
 \end{equation}
 
-The feasible set is
+Slot indices wrap modulo 48 for overnight stays. The feasible set is
 \begin{equation}
 \label{eq:Lj}
 \mathcal L_j=
@@ -138,12 +121,12 @@ At system scale, one vehicle has negligible unilateral influence: its maximum ch
 
 Fix
 \[
-b(t):=\tilde \ell_{\mathrm{NF}}(t)+\sum_{m\neq j}\ell^{\mathrm{EV}}_m(t),
+b(t):=\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m\neq j}\ell^{\mathrm{EV}}_m(t),
 \]
 and define $x(t):=\ell^{\mathrm{EV}}_j(t)$ on $\mathcal T_j=\{a_j+1,\dots,d_j-1\}$. Then
 \begin{equation}
 \label{eq:Pj_simplified}
-\min_{x}\; \sum_{t\in\mathcal T_j} f_{\mathrm{CO}_2}(b(t)+x(t))
+\min_{x}\; \sum_{t\in\mathcal T_j} f_{\mathrm{CO}_2}(b(t)+cx(t))
 \quad\text{s.t.}\quad
 0\le x(t)\le P_{\max},\ \sum_{t\in\mathcal T_j}x(t)=E,
 \end{equation}
@@ -152,7 +135,7 @@ with $P_{\max}=7$ kW and $E=e_j/\delta$.
 At optimum $x^\star$, there exist $\lambda\in\mathbb R$ and nonnegative multipliers $\mu_t^-,\mu_t^+$ such that
 \begin{equation}
 \label{eq:KKT_subgrad}
-0\in \partial f_{\mathrm{CO}_2}(b(t)+x^\star(t)) + \lambda - \mu_t^- + \mu_t^+,
+0\in c\,\partial f_{\mathrm{CO}_2}(b(t)+cx^\star(t)) + \lambda - \mu_t^- + \mu_t^+,
 \qquad
 \mu_t^-x^\star(t)=0,
 \ \mu_t^+(P_{\max}-x^\star(t))=0.
@@ -161,23 +144,22 @@ Thus, interior active slots equalize marginal cost levels; with increasing slope
 
 An equivalent exchange argument is immediate: if $L_1<L_2$ with $x_2>0$ and $x_1<P_{\max}$, shifting an infinitesimal charge from slot 2 to slot 1 does not increase objective value by convexity.
 
-The implemented heuristic exactly follows this logic.
+The numerical implementation uses finite increments.
 
 \begin{algorithm}[H]
 \caption{Water-Filling Best Response for One EV}
 \label{alg:water_filling}
 \begin{algorithmic}[1]
-\Require EV parameters $(a_j,d_j,e_j)$, baseline load $b(t)$, increment $\epsilon$, maximum iterations $K$
+\Require EV parameters $(a_j,d_j,e_j)$, baseline load $b(t)$, increment $\epsilon$
 \Ensure Charging profile $x_j(t)$
 \State Initialize $x_j(t)\gets 0$ for all $t\in\{1,\dots,48\}$
-\State $E\gets e_j/\delta$, $k\gets 0$
-\While{$k<K$ \textbf{and} $\sum_t x_j(t)<E$}
-    \State $k\gets k+1$
+\State $E\gets e_j/\delta$
+\While{$\sum_t x_j(t)<E-10^{-9}$}
     \State $\mathcal T_{\mathrm{nonsat}}\gets\{t\in\{a_j+1,\dots,d_j-1\}: x_j(t)<7\}$
     \If{$\mathcal T_{\mathrm{nonsat}}=\varnothing$}
         \State \textbf{break}
     \EndIf
-    \State $\mathcal T_{\min}\gets\arg\min_{t\in\mathcal T_{\mathrm{nonsat}}}\big(b(t)+x_j(t)\big)$
+    \State $\mathcal T_{\min}\gets\arg\min_{t\in\mathcal T_{\mathrm{nonsat}}}\big(b(t)+cx_j(t)\big)$
     \State $\Delta\gets \min\!\left(\epsilon,\dfrac{E-\sum_t x_j(t)}{|\mathcal T_{\min}|}\right)$
     \ForAll{$t\in\mathcal T_{\min}$}
         \State $x_j(t)\gets\min\{x_j(t)+\Delta,7\}$
@@ -193,23 +175,23 @@ Define the social potential
 \begin{equation}
 \label{eq:Phi}
 \Phi(\ell^{\mathrm{EV}}_1,\dots,\ell^{\mathrm{EV}}_J)
-:= \sum_{t=1}^{T} f_{\mathrm{CO}_2}\!\left(\tilde \ell_{\mathrm{NF}}(t)+\sum_{m=1}^J \ell^{\mathrm{EV}}_m(t)\right).
+:= \sum_{t=1}^{T} f_{\mathrm{CO}_2}\!\left(\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m=1}^J \ell^{\mathrm{EV}}_m(t)\right).
 \end{equation}
 For fixed $\ell_{-j}$, player $j$ minimizes $\Phi(\ell_j,\ell_{-j})$. The game is therefore an exact potential game and, more specifically, a team game.
 
-The BRD procedure implemented in this work is reported below.
+
 
 \begin{algorithm}[H]
 \caption{Best-Response Dynamics (BRD)}
 \label{alg:brd}
 \begin{algorithmic}[1]
-\Require EV set $\{1,\dots,J\}$, non-flexible load $L_{\mathrm{nf}}(t)$, fleet scaling factor $\alpha$, threshold $\eta$, max iterations $K$
+\Require EV set $\{1,\dots,J\}$, non-flexible load $L_{\mathrm{nf}}(t)$, fleet scaling factor $c$, threshold $\eta$, max iterations $K$
 \Ensure Charging profiles $p_j(t)$
 \State Initialize $p_j(t)=0$ for all $j,t$; initialize aggregate EV load $L_{\mathrm{EV}}(t)=0$
 \For{$k=1$ to $K$}
     \State Store previous profiles $p_j^{\mathrm{prev}}(t)$
     \ForAll{$j\in\{1,\dots,J\}$}
-        \State $L_{\mathrm{base}}(t)\gets L_{\mathrm{nf}}(t)+\alpha\cdot\big(L_{\mathrm{EV}}(t)-p_j(t)\big)$
+        \State $L_{\mathrm{base}}(t)\gets L_{\mathrm{nf}}(t)+c\cdot\big(L_{\mathrm{EV}}(t)-p_j(t)\big)$
         \State $p_j(t)\gets$ Water-Filling best response of EV $j$ under $L_{\mathrm{base}}(t)$
         \State $L_{\mathrm{EV}}(t)\gets L_{\mathrm{EV}}(t)-p_j^{\mathrm{prev}}(t)+p_j(t)$
     \EndFor
@@ -221,15 +203,15 @@ The BRD procedure implemented in this work is reported below.
 \end{algorithmic}
 \end{algorithm}
 
-Each block update cannot increase $\Phi$, so BRD is a cyclic block-coordinate descent on a convex potential.
+An exact best response weakly decreases the potential once the first sweep has supplied every vehicle's energy. The finite step in the implementation approximates this update. The central programme below checks the attained objective independently.
 
 \subsection{Equilibria, Global Optimality, and Non-Uniqueness}
 \label{subsec:poa_equilibria}
 
-Let $\mathcal L=\mathcal L_1\times\cdots\times\mathcal L_J$, $\mathrm{OPT}=\min_{\ell\in\mathcal L}\Phi(\ell)$, and write $L(t)=\tilde\ell_{\mathrm{NF}}(t)+\sum_{m}\ell^{\mathrm{EV}}_m(t)$ for the total load. Existence of a Nash equilibrium follows from continuity of $\Phi$ and compactness of $\mathcal L$: every minimizer of $\Phi$ over $\mathcal L$ is an equilibrium.
+Let $\mathcal L=\mathcal L_1\times\cdots\times\mathcal L_J$, $\mathrm{OPT}=\min_{\ell\in\mathcal L}\Phi(\ell)$, and write $L(t)=\tilde\ell_{\mathrm{NF}}(t)+c\sum_{m}\ell^{\mathrm{EV}}_m(t)$ for the total load. Existence of a Nash equilibrium follows from continuity of $\Phi$ and compactness of $\mathcal L$: every minimizer of $\Phi$ over $\mathcal L$ is an equilibrium.
 
-\paragraph{Nonsmooth potentials: equilibria need not be optimal.}
-If $\Phi$ were convex and differentiable, the blockwise optimality conditions $0\in\nabla_j\Phi(\ell^\star)+N_{\mathcal L_j}(\ell^\star_j)$ would stack into $0\in\nabla\Phi(\ell^\star)+N_{\mathcal L}(\ell^\star)$, and every equilibrium would be globally optimal. For a nonsmooth convex potential this stacking step fails, because each block may use a different element of the subdifferential. A two-player example with identical costs $\Phi(x,y)=\max\{2-x,\,2-y\}$ on $[0,1]^2$ shows this: no unilateral deviation from $(0,0)$ lowers $\Phi(0,0)=2$, yet $\Phi(1,1)=1$. Since $f_{\mathrm{CO}_2}$ is piecewise linear, we therefore do not claim that every equilibrium of the CO$_2$ game is optimal. The profiles computed by BRD have additional structure, which is enough.
+\paragraph{Blockwise optimality.}
+If $\Phi$ were convex and differentiable, the blockwise optimality conditions $0\in\nabla_j\Phi(\ell^\star)+N_{\mathcal L_j}(\ell^\star_j)$ would stack into $0\in\nabla\Phi(\ell^\star)+N_{\mathcal L}(\ell^\star)$, and every equilibrium would be globally optimal. For a nonsmooth convex potential this stacking step fails, because each block may use a different element of the subdifferential. A two-player example with identical costs $\Phi(x,y)=\max\{2-x,\,2-y\}$ on $[0,1]^2$ shows this: no unilateral deviation from $(0,0)$ lowers $\Phi(0,0)=2$, yet $\Phi(1,1)=1$. In the charging game a common subgradient provides a sufficient test of global optimality.
 
 \paragraph{Valley-filling profiles are globally optimal.}
 Call $\ell^\star\in\mathcal L$ \emph{valley-filling} if, for every EV $j$ and all $s,t\in\mathcal T_j$,
@@ -239,7 +221,7 @@ Call $\ell^\star\in\mathcal L$ \emph{valley-filling} if, for every EV $j$ and al
 \quad\Longrightarrow\quad
 L^\star(s)\le L^\star(t).
 \end{equation}
-This is the condition enforced by Algorithm~\ref{alg:water_filling}: each EV charges only in the lowest-load slots it can still use. It does not refer to $f_{\mathrm{CO}_2}$.
+This is the continuous water-filling condition. The implementation approaches it in finite steps.
 
 \begin{proposition}[Valley-filling equilibria are optimal]
 \label{prop:valley_opt}
@@ -250,21 +232,20 @@ Let $f$ be any convex function and $\Phi(\ell)=\sum_t f(L(t))$. If $\ell^\star\i
 Let $h(u)$ be the right derivative of $f$ at $u$; it is nondecreasing and $h(u)\in\partial f(u)$. Put $g_t:=h(L^\star(t))$. For each $j$, consider the linear problem $\min_{x\in\mathcal L_j}\sum_{t\in\mathcal T_j}g_tx(t)$. A point of $\mathcal L_j$ (box constraints and one sum constraint) is optimal for this problem if and only if no exchange is profitable, that is, there are no $s,t$ with $x(s)>0$, $x(t)<P_{\max}$ and $g_t<g_s$. By \eqref{eq:valley_filling} and monotonicity of $h$, $\ell^\star_j$ has no such pair, so it minimizes the linear cost. For any $\ell\in\mathcal L$, the subgradient inequality in each slot gives
 \[
 \Phi(\ell)\ \ge\ \Phi(\ell^\star)+\sum_t g_t\bigl(L(t)-L^\star(t)\bigr)
-=\Phi(\ell^\star)+\sum_j\sum_{t\in\mathcal T_j}g_t\bigl(\ell_j(t)-\ell^\star_j(t)\bigr)
+=\Phi(\ell^\star)+c\sum_j\sum_{t\in\mathcal T_j}g_t\bigl(\ell_j(t)-\ell^\star_j(t)\bigr)
 \ \ge\ \Phi(\ell^\star).
 \]
 \end{proof}
 
-The key point is that all EVs use the \emph{same} subgradient $g_t$ in a slot, because the valley-filling rule ranks slots by load rather than by an arbitrary subgradient of $f_{\mathrm{CO}_2}$. The implemented routine fills in increments $\epsilon$, and BRD stops when the move norm falls below $\eta$, so the computed profiles satisfy \eqref{eq:valley_filling} up to these tolerances. Section~\ref{subsec:central_check} compares them with the centralized optimum.
+The common right derivative supports all vehicle profiles simultaneously.
+The stopping rule monitors successive changes in charging power. To measure the objective gap, the numerical comparison uses a centralized linear programme.
 
-Uniqueness of the optimal value is guaranteed, but uniqueness of schedules is not, because $f_{\mathrm{CO}_2}$ is piecewise linear and $\Phi$ is generally not strictly convex. BRD may converge to different profiles with the same final CO$_2$ score.
-
-\subsection{Information Structure and Practical Interpretation}
+\paragraph{Information exchange.}
 \label{subsec:information_structure}
 
 The optimization of EV $j$ depends on
 \[
-b_j(t)=\tilde \ell_{\mathrm{NF}}(t)+\sum_{m\ne j}\ell_m^{\mathrm{EV}}(t),
+b_j(t)=\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m\ne j}\ell_m^{\mathrm{EV}}(t),
 \]
 which is an aggregate quantity. Therefore, the mechanism does not require each EV to observe all individual neighbor schedules. This aggregate-only dependency is consistent with a privacy-preserving decentralized implementation.
 
@@ -273,7 +254,7 @@ However, practical deployment still requires communication infrastructure and tr
 \section{Experimental Setup}
 \label{sec:setup}
 
-\subsection{Scenario and Policy Configuration}
+\paragraph{Scenario and Policy Configuration.}
 \label{subsec:scenario_policy}
 
 The experiments cover summer/winter conditions in 2019 and 2020. A simulated set of $J=500$ EVs is scaled to a fleet of $N=15$ million EVs. The charging policies are summarized in Table~\ref{tab:policies}.
@@ -288,16 +269,16 @@ The experiments cover summer/winter conditions in 2019 and 2020. A simulated set
 \midrule
 Plug-and-Charge (PC) & Charging starts immediately after arrival, up to 7 kW, until energy need is met. \\
 Off-Peak (OP) & Start time is drawn uniformly (seeded) in the off-peak window (22:00 to 06:00), then charging proceeds at up to 7 kW. \\
-Off-Peak, synchronized (OP-22) & Every EV starts at 22:00, the literal off-peak tariff signal, at up to 7 kW. Used as a herding stress test in the load-shape and threshold diagnostics. \\
+Off-Peak, synchronized (OP-22) & Each EV uses its first available slots from 22:00 at up to 7 kW. Used as a herding stress test in the load-shape and threshold diagnostics. \\
 Smart Charging (BRD) & Sequential best-response updates with Water-Filling as per-EV optimizer. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Evaluation Procedure}
+
 \label{subsec:evaluation_procedure}
 
-The global simulation workflow is the following.
+Algorithm~\ref{alg:policy_eval} uses the same demand data for all policies.
 
 \begin{algorithm}[H]
 \caption{Policy Evaluation Workflow}
@@ -306,7 +287,7 @@ The global simulation workflow is the following.
 \Require Scenario $(y,s)$, EV scenario set, baseline load $L_{\mathrm{nf}}(t)$, fleet size $N$, simulation size $N_{\mathrm{sim}}$
 \Ensure Policy-level emission scores and load curves
 \State Load $L_{\mathrm{nf}}(t)$ and EV arrivals/departures/energy needs
-\State Set scaling factor $\alpha\gets N/N_{\mathrm{sim}}$
+\State Set scaling factor $c\gets N/(1000N_{\mathrm{sim}})$
 \State Construct merit-order CO$_2$ model $f_{\mathrm{CO}_2}$
 \ForAll{$P\in\{$PC, OP, BRD$\}$}
     \State Compute individual charging profiles under policy $P$
@@ -320,7 +301,7 @@ The global simulation workflow is the following.
 \section{Numerical Results}
 \label{sec:results}
 
-\subsection{Convergence of BRD}
+
 \label{subsec:convergence_results}
 
 Table~\ref{tab:brd_iterations} shows that BRD converges in 3 to 7 sweeps depending on scenario, with small final move norms. This confirms that most of the useful adjustment happens in early iterations. The scenario dependence is meaningful: cases with flatter low-load periods tend to require more redistribution steps before the stopping criterion is reached.
@@ -351,7 +332,7 @@ Figure~\ref{fig:brd_convergence} provides the dynamic view. The first sweeps pro
 \end{figure}
 \FloatBarrier
 
-\subsection{Comparison with the Centralized Optimum}
+\paragraph{Centralized comparison.}
 \label{subsec:central_check}
 
 Because $f_{\mathrm{CO}_2}$ is convex and piecewise linear, the centralized problem $\min_{\ell\in\mathcal L}\Phi(\ell)$ is a linear program: one epigraph variable per slot, one inequality per slot and merit-order segment, and the individual window, power and energy constraints of the 500 simulated EVs (scaled to the fleet as in BRD). The script \texttt{centralized\_check.py} solves it with HiGHS through \texttt{scipy.optimize.linprog} and evaluates the BRD profiles with the same scoring function.
@@ -507,7 +488,7 @@ Figure~\ref{fig:water_filling_2020_winter} provides a focused illustration of th
 \label{fig:water_filling_2020_winter}
 \end{figure}
 
-Figure~\ref{fig:load_rebound_2020_winter} details the most constrained case (2020 winter). PC reaches the highest instantaneous peak (about 95 GW). OP reduces this specific peak (about 82 GW) but still crosses the gas threshold in several slots. BRD keeps the trajectory closer to the nuclear threshold and avoids gas-threshold crossing.
+Figure~\ref{fig:load_rebound_2020_winter} details the most constrained case (2020 winter). PC peaks at 95.0 GW, compared with 165.4 GW for synchronized OP-22. OP reduces this specific peak (about 82 GW) but still crosses the gas threshold in several slots. BRD keeps the trajectory closer to the nuclear threshold and avoids gas-threshold crossing.
 
 \begin{figure}[H]
 \centering
@@ -545,22 +526,22 @@ The interpretation is direct in merit-order terms: with lower nuclear availabili
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.86\linewidth]{nuclear_sensitivity.png}
+\includegraphics[width=0.72\linewidth]{nuclear_sensitivity.png}
 \caption{Impact of nuclear availability on BRD relative gains (2019 winter).}
 \label{fig:nuclear_sensitivity}
 \end{figure}
 \FloatBarrier
 
 
-\section{Discussion and Realism}
+\section{Fleet scaling and operational limits}
 \label{sec:discussion}
 
-\subsection{Scaling and Mean-Field Interpretation}
+
 \label{subsec:scaling_meanfield}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.90\linewidth]{valley_filling_demo.png}
+\includegraphics[width=0.76\linewidth]{valley_filling_demo.png}
 \caption{Mean-field valley-filling interpretation.}
 \label{fig:valley_filling_demo}
 \end{figure}
@@ -571,59 +552,75 @@ The national profile is obtained from the simulated profile through
 \]
 This scaling is justified by a mean-field view: each EV has negligible unilateral impact and reacts to aggregate signals. Figure~\ref{fig:valley_filling_demo} illustrates how decentralized best responses create a collective valley-filling pattern even though each agent solves only a local constrained problem.
 
-\subsection{Practical Deployment of Policies}
-\label{subsec:deployment_policies}
+\paragraph{Operational constraints.}
+A common start time concentrates demand even when the tariff targets a
+low-load period. Randomized starts reduce the concentration. A coordinated
+policy additionally requires the aggregator to update the residual load
+and respect each vehicle's departure time. The model assumes divisible
+charging, fixed availability and a shared national demand forecast.
+Distribution limits, generator start-up costs and ramp constraints would
+change the feasible schedules.
 
-Plug-and-Charge is the easiest to deploy: no communication, no forecasting, no coordination logic. Its limitation is structural: it amplifies local temporal synchronization around arrival times and yields higher system peaks and emissions.
+\section{Sensitivity to the emission score}
+The course objective assigns segment $i$ the cumulative rate $\gamma_i$.
+This gives the convexity used in the equilibrium argument, but a plant's
+own combustion rate is $r_i$. In particular, nuclear output inherits the
+bioenergy rate in the cumulative score. To isolate the effect of this
+choice, I hold demand, charging windows and merit order fixed and replace
+each $\gamma_i$ in~\eqref{eq:fco2_piecewise} by $r_i$. Demand beyond
+84,335.1 MW is priced at the final plant's rate as hypothetical backup.
+The plant-rate score is nondecreasing but loses convexity at the entry
+of nuclear generation.
 
-Off-Peak tariff control is also simple to communicate and can be rolled out through existing tariff instruments. However, fixed clock-time incentives create herding behavior: many EVs react to the same temporal signal, so demand concentration is displaced rather than removed. The rebound behavior observed in results, most visible in the synchronized OP-22 variant, is a direct consequence of this synchronized response.
+\begin{table}[!ht]
+\centering\small
+\caption{Daily plant-rate totals in tonnes. The first three columns rescore
+fixed policies. The last column optimizes the plant-rate objective.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Day & PC & Random OP & BRD & Plant optimum \\
+\midrule
+2019 summer & 25,352 & 25,891 & 26,486 & 23,245 \\
+2019 winter & 64,024 & 46,080 & 26,486 & 26,486 \\
+2020 summer & 18,937 & 22,588 & 24,770 & 18,427 \\
+2020 winter & 74,210 & 58,739 & 40,616 & 40,616 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-BRD-based smart charging has higher implementation requirements. It needs periodic aggregate signals, iterative updates, and digital control capabilities at charging endpoints. In return, it avoids hard synchronization, uses flexibility windows more efficiently, and delivers lower CO$_2$ scores together with improved peak control. In this sense, BRD trades implementation complexity for robustness of system-level outcomes.
+The two summer comparisons reverse the ranking of PC and BRD.
+Moving demand into a valley can activate bioenergy while leaving some
+zero-rate nuclear capacity unused in higher-load hours. In winter the
+base load is already above the bioenergy segment. The available nuclear
+capacity then favours valley filling.
 
-\subsection{Limits of the Approximation}
-\label{subsec:model_limitations}
+\paragraph{A flow construction.}
+For each slot compute the consecutive zero-rate headroom $H_t$ above
+base demand. This ends at the hydro breakpoint below bioenergy and at
+the nuclear breakpoint within nuclear generation. Set it to zero when
+the next increment has positive rate. Connect a source to vehicle $j$
+with capacity $e_j/\delta$, the vehicle to each available slot with
+capacity 7, and the slot to a sink with capacity $H_t/c$. All capacities
+use simulated kW. A saturating flow schedules all work at zero incremental
+emissions, so monotonicity certifies optimality. Both summer instances
+and winter 2019 admit such a flow.
 
-The model is intentionally simplified. Real dispatch follows Unit Commitment with binary on/off constraints, startup costs, minimum up/down times, reserve constraints, and ramping limits. Hence the convex piecewise-linear $f_{\mathrm{CO}_2}$ is a tractable approximation rather than a full operational simulator. The results should be interpreted as structurally informative: they identify robust directional effects (benefit of coordination, rebound risk of synchronized policies, sensitivity to generation mix) rather than exact day-ahead operational forecasts.
+For winter 2020 the maximum flow leaves 32,373.05 MWh outside zero-rate
+headroom. Every slot starts above bioenergy. Each additional MWh beyond
+its headroom costs at least the gas rate of 0.429 tonnes. Consequently
+every feasible schedule costs at least
+\[
+ 26{,}727.59505 + 0.429\times32{,}373.05 = 40{,}615.63350
+ \quad\text{tonnes}.
+\]
+The BRD profile attains this bound. None of the four plant optima uses
+backup supply. The two winter PC totals include backup, so their
+magnitudes depend on the extrapolation. Both summer PC totals stay
+within capacity.
 
-\section{Conclusion}
-\label{sec:conclusion}
-
-This report addresses the main study questions with a unified theoretical and numerical analysis.
-\begin{enumerate}
-\item Under the convex piecewise-linear emission model and Cartesian feasibility sets, the decentralized game is an exact potential team game. Because the emission curve is nonsmooth, not every equilibrium need be optimal; valley-filling equilibria, which water-filling best responses produce, are globally optimal for any convex emission curve (Proposition~\ref{prop:valley_opt}), and BRD matches the centralized LP optimum in all four scenarios. Charging profiles may be non-unique.
-\item The single-EV optimization admits a Water-Filling solution structure, and the BRD coordination loop converges quickly in the tested cases (3 to 7 sweeps).
-\item Across the four evaluated scenarios, BRD is never worse than the baselines in CO$_2$ score; gains are largest in winter conditions, and OP and BRD are equal at reported precision in 2019 summer.
-\item Load-shape and threshold analyses show that BRD reduces synchronization effects, keeps peak amplification low, and avoids gas-threshold exceedance in the reported scenarios.
-\item Sensitivity results confirm that smart-charging gains decrease as nuclear availability increases. The results remain an approximation based on merit-order piecewise modeling rather than a full unit-commitment simulator.
-\end{enumerate}
-
-\clearpage
-\appendix
-\section{Merit-Order Context and CO$_2$ Function}
-\label{app:merit_order}
-\lstinputlisting[
-  style=pycode,
-  caption={Model context and piecewise-linear CO$_2$ evaluation (\texttt{smart\_charging.py}, lines 20--86).},
-  firstline=20,
-  lastline=86
-]{../smart_charging.py}
-
-\section{Data Interface and Policy Defin.}
-\label{app:data_policy}
-\lstinputlisting[
-  style=pycode,
-  caption={Scenario loading and policy definitions (\texttt{smart\_charging.py}, lines 134--291).},
-  firstline=134,
-  lastline=291
-]{../smart_charging.py}
-
-\section{Scoring and BRD Coordination}
-\label{app:scoring_brd}
-\lstinputlisting[
-  style=pycode,
-  caption={CO$_2$ scoring and BRD loop (\texttt{smart\_charging.py}, lines 502--539).},
-  firstline=502,
-  lastline=539
-]{../smart_charging.py}
-
+The summer reversal identifies which part of the result transfers across
+models. Coordination reduces peaks, while its carbon value depends on
+the marginal segment at both ends of each shift. The four cases in
+\texttt{dispatch\_scores.py} use the same charging profiles as the
+cumulative comparison and check every energy and availability constraint.
 \end{document}
