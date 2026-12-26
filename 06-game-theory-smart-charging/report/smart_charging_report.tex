@@ -3,7 +3,7 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{float}
 \usepackage{booktabs}
-\usepackage[hmargin=1in,vmargin=.95in]{geometry}
+\usepackage[hmargin=25mm,vmargin=25mm]{geometry}
 \usepackage{placeins}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -25,6 +25,18 @@
 \author{Xiangyu LUO}
 \date{January 2026}
 
+\raggedbottom
+\renewcommand{\topfraction}{.91}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\raggedbottom
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.88}
+\renewcommand{\textfraction}{.1}
+\renewcommand{\floatpagefraction}{.68}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \begin{document}
 \maketitle
 
@@ -73,7 +85,7 @@ Daily emissions are then computed by time aggregation:
 \]
 Capacity-factor and availability assumptions are therefore embedded directly in the breakpoints and are consistently reused in the sensitivity analysis.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.82\linewidth]{f_co2_curve.png}
 \caption{Piecewise-linear approximation of $f_{\mathrm{CO}_2}(L)$.}
@@ -112,11 +124,24 @@ Slot indices wrap modulo 48 for overnight stays. The feasible set is
 
 Since $f_{\mathrm{CO}_2}$ is convex and the constraints are affine plus box bounds, each individual problem is convex (possibly non-smooth at breakpoints).
 
-The EV objective is written in terms of system-level emissions, not only private charging convenience. In that sense, the player-level optimization is aligned with the global objective. This alignment yields favorable equilibrium properties, but it is also a normative modeling choice rather than a purely behavioral one.
+Each driver minimises the emissions score of the whole system.
+For a unilateral change, all other schedules stay fixed. The change in
+the driver's objective then equals the change in the system score.
+This property gives the game its potential. A tariff that charges
+only for the driver's own electricity could produce different
+incentives at the same load. To align incentives a coordinator could
+charge the difference between the total score with and without that
+vehicle. The second term is constant during the driver's optimisation,
+so the best-response set is unchanged.
 
-At system scale, one vehicle has negligible unilateral influence: its maximum charging power (7 kW) is around $10^{-7}$ of a 60--70 GW national load level. Hence, in isolation, one EV cannot materially modify the emission trajectory. The relevance emerges only at fleet level, where coordinated responses produce non-negligible aggregate load shifts.
+A 7 kW charger contributes about $10^{-7}$ of a national load of
+60--70 GW. If 100,000 such chargers start together, their combined
+demand reaches 700 MW. Near a break in the merit order, shifting
+part of that demand to another slot can change the marginal generator.
+The fleet scaling factor $c$ determines how much of this demand
+each schedule represents in the experiment.
 
-\subsection{Water-Filling Optimality and Implementation}
+\subsection{Water filling and best-response dynamics}
 \label{subsec:water_filling}
 
 Fix
@@ -144,9 +169,12 @@ Thus, interior active slots equalize marginal cost levels; with increasing slope
 
 An equivalent exchange argument is immediate: if $L_1<L_2$ with $x_2>0$ and $x_1<P_{\max}$, shifting an infinitesimal charge from slot 2 to slot 1 does not increase objective value by convexity.
 
-The numerical implementation uses finite increments.
+Algorithm~\ref{alg:water_filling} splits each increment equally among
+the lowest unsaturated slots. Algorithm~\ref{alg:brd} updates the aggregate
+after each vehicle, so the next driver sees the load left by all earlier
+updates in the sweep.
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Water-Filling Best Response for One EV}
 \label{alg:water_filling}
 \begin{algorithmic}[1]
@@ -168,10 +196,7 @@ The numerical implementation uses finite increments.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Potential Game Structure and BRD Update}
-\label{subsec:potential_structure}
-
-Define the social potential
+\paragraph{The potential and the fleet update.} Define the social potential
 \begin{equation}
 \label{eq:Phi}
 \Phi(\ell^{\mathrm{EV}}_1,\dots,\ell^{\mathrm{EV}}_J)
@@ -181,7 +206,7 @@ For fixed $\ell_{-j}$, player $j$ minimizes $\Phi(\ell_j,\ell_{-j})$. The game i
 
 
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Best-Response Dynamics (BRD)}
 \label{alg:brd}
 \begin{algorithmic}[1]
@@ -259,7 +284,7 @@ However, practical deployment still requires communication infrastructure and tr
 
 The experiments cover summer/winter conditions in 2019 and 2020. A simulated set of $J=500$ EVs is scaled to a fleet of $N=15$ million EVs. The charging policies are summarized in Table~\ref{tab:policies}.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Charging policies used in the experiments.}
 \label{tab:policies}
@@ -280,7 +305,7 @@ Smart Charging (BRD) & Sequential best-response updates with Water-Filling as pe
 
 Algorithm~\ref{alg:policy_eval} uses the same demand data for all policies.
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Policy Evaluation Workflow}
 \label{alg:policy_eval}
 \begin{algorithmic}[1]
@@ -308,7 +333,7 @@ Table~\ref{tab:brd_iterations} shows that BRD converges in 3 to 7 sweeps dependi
 
 Figure~\ref{fig:brd_convergence} provides the dynamic view. The first sweeps produce the steepest drop, indicating rapid elimination of inefficient charging placements. The tail of the curve is much flatter, which is expected under a convex but non-strictly convex potential: late updates mainly reallocate charging among nearly equivalent slots with very small objective improvements.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{BRD stopping statistics by scenario.}
 \label{tab:brd_iterations}
@@ -324,7 +349,7 @@ Figure~\ref{fig:brd_convergence} provides the dynamic view. The first sweeps pro
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.90\linewidth]{brd_convergence.png}
 \caption{BRD convergence trajectory.}
@@ -337,7 +362,7 @@ Figure~\ref{fig:brd_convergence} provides the dynamic view. The first sweeps pro
 
 Because $f_{\mathrm{CO}_2}$ is convex and piecewise linear, the centralized problem $\min_{\ell\in\mathcal L}\Phi(\ell)$ is a linear program: one epigraph variable per slot, one inequality per slot and merit-order segment, and the individual window, power and energy constraints of the 500 simulated EVs (scaled to the fleet as in BRD). The script \texttt{centralized\_check.py} solves it with HiGHS through \texttt{scipy.optimize.linprog} and evaluates the BRD profiles with the same scoring function.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{BRD emissions versus the centralized LP optimum (daily CO$_2$, tonnes).}
 \label{tab:central_check}
@@ -365,7 +390,7 @@ First, BRD is never worse than the alternatives and is strictly better than PC i
 Second, OP is beneficial compared with PC but systematically dominated by BRD in winter and 2020 summer. The BRD-over-OP gain is substantial in winter: about 19,593 tons/day in 2019 winter and 19,946 tons/day in 2020 winter. In 2020 summer the gain is smaller (about 3,202 tons/day), consistent with a lower average marginal carbon intensity.
 
 Third, 2019 summer is a boundary case where OP and BRD are numerically identical at the reported precision. This indicates that in that low-stress regime, a simple off-peak shift can already place most EV energy on low-carbon merit-order segments, leaving little room for additional optimization.
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Policy-level CO$_2$ performance by scenario.}
 \label{tab:co2_merged}
@@ -385,7 +410,7 @@ Third, 2019 summer is a boundary case where OP and BRD are numerically identical
 
 Figure~\ref{fig:co2_comparison} confirms these cross-scenario patterns visually: inter-policy spacing is narrow in summer, while winter bars are clearly separated, with BRD lowest.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.88\linewidth]{co2_comparison.png}
 \caption{Total CO$_2$ emissions by policy and scenario.}
@@ -397,9 +422,13 @@ Figure~\ref{fig:co2_comparison} confirms these cross-scenario patterns visually:
 
 To align figures with the argument, we first analyze total-load trajectories, then EV-only profiles, and finally threshold exceedance metrics.
 
-Figure~\ref{fig:load_2x2} shows total load for the four scenarios. Two systematic effects appear. PC shifts substantial energy toward early charging hours and raises evening-night peaks. OP displaces this peak into the night window; since start times are spread over eight hours its peak is lower than under PC, but charging is still placed by the clock rather than by the load level, so it piles up on the night hours regardless of where the valleys are. BRD produces the flattest trajectories and keeps the system near the low-to-intermediate load bands for longer periods.
+Figure~\ref{fig:load_2x2} shows total load for the four scenarios.
+PC concentrates demand soon after vehicles arrive. Randomising the
+start within the eight-hour OP window reduces the peak, although the
+start distribution is independent of background demand. BRD shifts
+power into low-load hours and produces a flatter total load.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[t]{0.48\linewidth}
 \centering
@@ -430,7 +459,7 @@ Figure~\ref{fig:load_2x2} shows total load for the four scenarios. Two systemati
 
 Table~\ref{tab:peak_load} quantifies this visual pattern. PC raises the base load peak by +40\% to +57\%. Randomized OP reduces this to +21\% to +34\%, whereas the synchronized variant OP-22, in which the whole fleet reacts to the same 22:00 signal, produces by far the largest peaks (+143\% to +234\%). BRD keeps peak growth near zero (0\% in both summer cases, about +2\% in winter). This is the central operational difference between coordinated valley filling and clock-synchronized charging.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Peak-load impact by scenario.}
 \label{tab:peak_load}
@@ -448,9 +477,12 @@ Table~\ref{tab:peak_load} quantifies this visual pattern. PC raises the base loa
 }
 \end{table}
 
-Figure~\ref{fig:ev_only_2x2} isolates EV demand. PC is front-loaded after arrivals; OP concentrates power around the off-peak window; BRD spreads charging over a wider feasible support. This explains why BRD lowers carbon cost even with identical total EV energy: it reallocates charging across time rather than reducing energy volume.
+Figure~\ref{fig:ev_only_2x2} shows the same schedules after subtracting
+the base load. Each delivers the same total energy. The lower score
+for BRD comes from shifting energy to segments of the merit order
+with lower marginal rates.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[t]{0.48\linewidth}
 \centering
@@ -479,9 +511,13 @@ Figure~\ref{fig:ev_only_2x2} isolates EV demand. PC is front-loaded after arriva
 \label{fig:ev_only_2x2}
 \end{figure}
 
-Figure~\ref{fig:water_filling_2020_winter} provides a focused illustration of the BRD mechanism in winter. The optimized curve fills low-demand valleys first and creates a broad plateau rather than a narrow peak, which is precisely the geometry predicted by the KKT marginal-equalization argument in Section~\ref{subsec:water_filling}.
+In winter 2020 the BRD schedule fills the low-demand hours up to
+a broad plateau (Figure~\ref{fig:water_filling_2020_winter}).
+Moving a small amount of energy between two interior hours on the
+plateau has zero first-order effect on the score when the cost is differentiable, as predicted by
+Section~\ref{subsec:water_filling}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\linewidth]{water_filling_2020_winter.png}
 \caption{Water-filling effect in 2020 winter.}
@@ -490,16 +526,22 @@ Figure~\ref{fig:water_filling_2020_winter} provides a focused illustration of th
 
 Figure~\ref{fig:load_rebound_2020_winter} details the most constrained case (2020 winter). PC peaks at 95.0 GW, compared with 165.4 GW for synchronized OP-22. OP reduces this specific peak (about 82 GW) but still crosses the gas threshold in several slots. BRD keeps the trajectory closer to the nuclear threshold and avoids gas-threshold crossing.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{load_2020_winter.png}
 \caption{Detailed total-load comparison for 2020 winter.}
 \label{fig:load_rebound_2020_winter}
 \end{figure}
 
-Table~\ref{tab:thresholds} confirms this across scenarios. The synchronized OP-22 policy exceeds the gas threshold in every scenario, randomized OP does so in 2020 winter, and BRD keeps gas exceedance at zero in all four scenarios. For nuclear-threshold exceedance, 2020 winter is instructive: BRD has more hours above threshold but much lower exceedance severity (32,935 MW-hours, against 71,028 for OP and 104,406 for OP-22), indicating flatter near-threshold operation instead of extreme spikes.
+The synchronised OP-22 policy exceeds the gas threshold in every
+scenario. Randomised OP crosses it only in winter 2020 and BRD stays
+below or at the threshold in all four scenarios
+(Table~\ref{tab:thresholds}). Above the nuclear threshold in winter
+2020, BRD spends more hours with a small excess. Its integrated
+excess is 32,935 MWh, compared with 71,028 MWh for OP and 104,406 MWh
+for OP-22.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Threshold exceedance indicators.}
 \label{tab:thresholds}
@@ -524,7 +566,7 @@ Figure~\ref{fig:nuclear_sensitivity} shows a monotone decrease of BRD gain versu
 
 The interpretation is direct in merit-order terms: with lower nuclear availability, the system hits higher-emission marginal technologies more often, so smart demand shifting avoids expensive carbon segments and yields large benefits. As nuclear availability rises, marginal emission rates remain lower over a wider load range, so shifting demand has weaker incremental effect.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.72\linewidth]{nuclear_sensitivity.png}
 \caption{Impact of nuclear availability on BRD relative gains (2019 winter).}
@@ -539,7 +581,7 @@ The interpretation is direct in merit-order terms: with lower nuclear availabili
 
 \label{subsec:scaling_meanfield}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.76\linewidth]{valley_filling_demo.png}
 \caption{Mean-field valley-filling interpretation.}
@@ -563,8 +605,7 @@ change the feasible schedules.
 
 \section{Sensitivity to the emission score}
 The course objective assigns segment $i$ the cumulative rate $\gamma_i$.
-This gives the convexity used in the equilibrium argument, but a plant's
-own combustion rate is $r_i$. In particular, nuclear output inherits the
+These cumulative rates give the convexity used in the equilibrium argument. A plant's own combustion rate is $r_i$. In particular, nuclear output inherits the
 bioenergy rate in the cumulative score. To isolate the effect of this
 choice, I hold demand, charging windows and merit order fixed and replace
 each $\gamma_i$ in~\eqref{eq:fco2_piecewise} by $r_i$. Demand beyond
