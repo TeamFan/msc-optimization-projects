@@ -18,7 +18,8 @@
   (1+1)-ES with the one-fifth success rule (~1.6e5), i.e. covariance
   learning saves almost two orders of magnitude.
 * **Q9** — Rastrigin: success probability as a function of the population
-  size multiplier (best around 16× the default λ).
+  size multiplier. Both 16× and 32× reach the target in 4/5 runs. The
+  former uses 22,881 evaluations on average and the latter 31,041.
 
 ```bash
 cd cmaes-exercises && python solve_cmaes_exercises.py
@@ -35,18 +36,23 @@ cd cmaes-exercises && python solve_cmaes_exercises.py
 
 ```bash
 cd al-cmaes-project
+python work.py                    # -> results/lagrangian_comparison/work.csv
 python lagrangian_comparison.py   # -> results/lagrangian_comparison/
 python alcmaes_comparison.py      # -> results/alcmaes_comparison/
 python report_figures.py          # -> results/report_figures/
 ```
 
-All runs are seeded and deterministic for a given environment; the tables and
-figures of the report were produced with `pycma` 4.5.0, NumPy 2.4 and Python 3.11.
-Evaluation counts can shift slightly with other `pycma` versions or
-linear-algebra backends, but the conclusions — AL-CMA-ES is the most
-sample-efficient feasible method on smooth constraints, static penalties stall
-at `1/(1+β)`, and the kinked constraint makes the multiplier oscillate unless a
-surrogate of `g` is used — do not depend on them.
+The comparison uses seeds 42–46 with `pycma` 4.5.0, NumPy 2.4 and
+Python 3.11. The tables give the number of offspring, true constraint
+values and feasibility at a tolerance of 1e-4. The augmented method uses
+fewer median evaluations on the two smooth benchmarks. With the kinked
+constraint, only one of its five endpoints is feasible. Both the adaptive
+penalty and affine surrogate give five feasible endpoints.
+
+For the two equality examples, `work.py` counts primal gradients and
+compares inner-loop lengths using a common first-order residual. One or
+two primal steps per multiplier update reach the target in 64 calls for
+the quadratic and 684 for the double well.
 
 The LaTeX source compiles from its own folder (`graphicspath` points to
 the project root, so figures are read from `results/`).
