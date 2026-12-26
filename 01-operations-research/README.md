@@ -50,3 +50,21 @@ from the travel-time matrix with classical MDS) to the working directory;
 the figures used in the report are in `nurse-scheduling/figures/`.
 
 The report is in [`nurse-scheduling/report/nurse_scheduling_report.pdf`](nurse-scheduling/report/nurse_scheduling_report.pdf).
+
+### Exact route costs
+
+The [subset recurrence and optimality proof](nurse-scheduling/report/route_costs.pdf)
+give minima of 186 and 337 minutes for one nurse and 354 and 848 minutes
+for two. The last value equals the incumbent from the time-limited run.
+The independent calculation enumerates patient subsets and retains
+nondominated schedules with a variable departure time.
+
+From this directory, use a C++17 compiler and Python with NumPy.
+The verifier reads the instances directly from the two model files and
+replays every service, return time and route cost.
+
+```bash
+cd nurse-scheduling
+c++ -std=c++17 -O3 exact_routes.cpp -o /tmp/exact_routes
+python check_routes.py /tmp/exact_routes
+```
