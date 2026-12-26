@@ -36,3 +36,10 @@ outcmaes*
 /02-derivative-free-optimization/al-cmaes-project/results/alcmaes_comparison/part3_nonsmooth/05_ecdf.png
 /02-derivative-free-optimization/al-cmaes-project/results/lagrangian_comparison/case_a_convex/03_comparison.png
 /02-derivative-free-optimization/al-cmaes-project/results/lagrangian_comparison/case_b_nonconvex/0[123457]_*.png
+
+# Local diagnostic charts
+/03-cooperative-optimization-learning/coding-project/results/part3_baseline_vs_optional_final_gap.pdf
+/03-cooperative-optimization-learning/paper-review/results/kernel/kernel_objective_and_error_curves.pdf
+/03-cooperative-optimization-learning/paper-review/results/paper/paper_depth_consumed_vs_error.pdf
+/03-cooperative-optimization-learning/paper-review/results/paper/paper_figure2_he_agd_trajectories.pdf
+/03-cooperative-optimization-learning/paper-review/results/paper/paper_figure3_gd_agd_boxplots.pdf
