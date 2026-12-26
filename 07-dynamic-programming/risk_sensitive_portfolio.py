@@ -20,7 +20,7 @@ average-cost MDP whose ergodic Bellman equation, in growth units, reads
 
 (gamma > 0: risk-averse, theta < 0; gamma < 0: risk-seeking, theta > 0).
 As gamma -> 0 it reduces to the risk-neutral average-reward equation with
-reward r(x, a) = sum_y Q(x, y) E[log G(a, Z) | x, y] (Section 3, Eq. 3.2).
+reward r(x, a) = sum_y Q(x, y) E[log G(a, Z) | x, y] (Section 3).
 
 The script solves the equation with relative value iteration, checks every
 optimal stationary policy independently through the Perron-Frobenius
@@ -32,12 +32,13 @@ from __future__ import annotations
 
 import csv
 import os
+import argparse
 
 import numpy as np
 
 STATES = ["bull", "neutral", "bear"]
 
-# Regime transition matrix (the three-state market of Section 4.1).
+# Regime transition matrix (the three-state market of Section 4).
 Q = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.1, 0.3, 0.6]])
 
 # Monthly risk-free log-rate and log-normal risky returns indexed by the next regime y.
@@ -99,6 +100,29 @@ def solve_rvi(theta: float, ref_state: int = 0, tol: float = 1e-12, max_iter: in
             "allocation": ACTIONS[policy], "iters": k}
 
 
+def continuous_upper(h: np.ndarray, theta: float) -> float:
+    """Bellman upper bound for all allocations in [0, 1.5] on the discrete support."""
+    if theta >= 1:
+        # A convex moment attains its maximum at an endpoint. Both are grid actions.
+        return float(np.max(bellman(h, theta)[0]-h))
+    safe = np.exp(R_FREE)
+    excess = Z-safe
+    weight = Q[:, :, None] * W * np.exp(theta*h)[None, :, None]
+    lo = np.zeros(len(h))
+    hi = np.full_like(lo, 1.5)
+    for _ in range(52):
+        mid = (lo+hi)/2
+        gross = safe + mid[:, None, None]*excess
+        slope = (weight * gross**(theta-1)*excess).sum((1, 2))
+        lo = np.where(slope > 0, mid, lo)
+        hi = np.where(slope > 0, hi, mid)
+    if theta == 0:
+        value = (weight*np.log(gross)).sum((1, 2)) + Q @ h
+    else:
+        value = np.log((weight*gross**theta).sum((1, 2))) / theta
+    return float(np.max(value-h))
+
+
 def policy_growth_rate(policy: np.ndarray, theta: float) -> float:
     """Exact risk-sensitive growth of a stationary policy via the Perron-Frobenius eigenvalue."""
     if theta == 0.0:
@@ -118,12 +142,14 @@ def monte_carlo_log_growth(policy: np.ndarray, T: int = 200_000, seed: int = 0) 
     rng = np.random.default_rng(seed)
     x = 0
     logs = np.empty(T)
+    cumW = np.cumsum(W)
+    cumW[-1] = 1.0
     cumQ = np.cumsum(Q, axis=1)
     cumQ[:, -1] = 1.0
     a_of = ACTIONS[policy]
     for t in range(T):
         y = int(np.searchsorted(cumQ[x], rng.random()))
-        z = np.exp(MU[y] + SIGMA[y] * rng.standard_normal())
+        z = Z[y, np.searchsorted(cumW, rng.random())]
         logs[t] = np.log(np.exp(R_FREE) + a_of[x] * (z - np.exp(R_FREE)))
         x = y
     # batch-means standard error
@@ -132,6 +158,9 @@ def monte_carlo_log_growth(policy: np.ndarray, T: int = 200_000, seed: int = 0) 
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-plot", action="store_true")
+    args = parser.parse_args()
     os.makedirs("results", exist_ok=True)
     gammas = [-4.0, -2.0, -1.0, -0.5, -0.1, 0.0, 0.1, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
     rows = []
@@ -141,7 +170,9 @@ def main() -> None:
         sol = solve_rvi(theta)
         check = policy_growth_rate(sol["policy"], theta)
         assert abs(check - sol["rho"]) < 1e-8, (gamma, check, sol["rho"])
-        rows.append({"gamma": gamma, "rho": sol["rho"], "pf_check": check,
+        upper = continuous_upper(sol["h"], theta)
+        assert upper >= check-1e-11
+        rows.append({"continuous_upper": upper, "gamma": gamma, "rho": sol["rho"], "pf_check": check,
                      **{f"a_{s}": a for s, a in zip(STATES, sol["allocation"])},
                      **{f"h_{s}": v for s, v in zip(STATES, sol["h"])}, "iters": sol["iters"]})
         alloc = ", ".join(f"{a:.2f}" for a in sol["allocation"])
@@ -156,10 +187,12 @@ def main() -> None:
           + f", rho(0) = {neutral['rho']:.6f}")
 
     with open(os.path.join("results", "risk_sensitive_sweep.csv"), "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
+    if args.no_plot:
+        return
     import matplotlib
 
     matplotlib.use("Agg")
