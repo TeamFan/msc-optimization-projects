@@ -51,3 +51,7 @@ outcmaes*
 
 # Exploratory method comparison
 /05-online-learning/results/fig_algorithm_family_overview.png
+
+# Water-filling example used in the charging report
+/06-game-theory-smart-charging/results/water_filling_*.png
+!/06-game-theory-smart-charging/results/water_filling_2020_winter.png
