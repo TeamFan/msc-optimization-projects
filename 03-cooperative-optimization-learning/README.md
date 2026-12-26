@@ -69,8 +69,13 @@ coding project.
 
 ```bash
 cd paper-review
-python he_qp.py all --mode full --outdir results   # paper/, kernel/ and validate/ sub-folders
+python he_qp.py all --mode full --outdir results   # simulation and plots
+python horizon.py    # paired gaps and exact polynomial comparisons
 ```
 
-`results/validate/validation_summary.json` checks the depth/cost formulas
-and the QP construction. The review itself is `report/paper_review.{tex,pdf}`.
+[The review](paper-review/report/paper_review.pdf) pairs the two
+endpoints on 2,100 quadratic programs. At dimension eight and condition
+number ten, acceleration wins 66 of 100 pairs. A separate spectral
+calculation compares both methods to the degree-nine minimax polynomial
+on the regression design. The simulation tracks arithmetic depth and
+uses a prescribed numerical error model.

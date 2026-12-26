@@ -29,35 +29,48 @@
   table-number-alignment=center
 }
 %
-\title{Review of Research Paper number 25\\ \large Homomorphically encrypted gradient descent algorithms for quadratic programming}
-\date{version: \today}%Meeting held on: April the 2nd}
+\usepackage[hidelinks]{hyperref}
+\title{Gradient methods for quadratic programs at fixed arithmetic depth}
+\date{}
 \author{Xiangyu Luo, Hamza Tarmadi, L\'ery Monnerat}
 \begin{document}
 
 \maketitle
 %\small
 
-\section{Introduction}
+\section{Which iterate fits the budget?}
 
-\subsection{Summary of the paper}
+Bertolace, Gatsis and Margellos study a quadratic program whose data
+are encrypted. Their paper,
+\href{https://arxiv.org/abs/2309.01559}{\emph{Homomorphically encrypted gradient descent algorithms for quadratic programming}}
+(arXiv:2309.01559), compares gradient descent (GD) and accelerated
+gradient descent (AGD) when multiplication depth limits the number
+of iterations. The momentum step gives AGD fewer updates. Comparing
+its sixth iterate with the ninth iterate of GD reverses the ranking
+across part of the condition-number range in their Table~III.
 
-The paper addresses privacy-preserving solution of unconstrained quadratic programs via fully homomorphic encryption. It adapts the course algorithms GD and AGD to an encrypted setting and argues that CKKS is the suitable scheme because it supports approximate real arithmetic. Its main technical contribution is a matrix-multiplication procedure with lower multiplicative depth than JKLS-like constructions, which increases the number of feasible encrypted steps. The main numerical conclusion is that, under a fixed depth budget, GD is preferable for well-conditioned problems, whereas AGD is preferable for ill-conditioned ones. Hence the paper does not improve plain-text convergence theory, but it changes the practical ranking between GD and Nesterov-type acceleration once homomorphic-encryption constraints are imposed.
+We examine the contraction argument, replicate the ranking in a
+numerical model and ask how much it varies across individual quadratic
+programs. A spectral calculation isolates the roles of initial direction
+and curvature. On a kernel regression problem it also provides a benchmark
+for a prescribed sequence of nine nonconstant steps.
 
-\subsection{Problem formulation}
+\paragraph{Problem formulation.}
 
-Following the lecture-note notation, the paper studies the unconstrained optimization problem
+Consider the unconstrained problem
 \[
 \min_{x \in \reals^n} f(x),
 \qquad
 f(x)=\frac{1}{2}x^\top Qx + p^\top x,
 \]
-where $Q=Q^\top \succeq 0$ and $p \in \reals^n$. This is a special case of the smooth convex problems considered in Section 1.2.3 of the notes, with feasible set $X=\reals^n$, so no projection step is needed. If $Q \succ 0$, then $f$ is differentiable, strongly convex, and admits the unique minimizer $x^\star$ characterized by
+where $Q=Q^\top \succeq 0$ and $p \in \reals^n$. If $Q \succ 0$, then $f$ is differentiable, strongly convex, and admits the unique minimizer $x^\star$ characterized by
 \[
 \nabla f(x^\star)=Qx^\star + p = 0,
 \qquad
 x^\star = -Q^{-1}p.
 \]
-The paper does not use this closed-form formula because matrix inversion is not naturally compatible with the arithmetic primitives efficiently supported by homomorphic encryption. Instead, it evaluates first-order iterations on encrypted data.
+This linear system gives an offline reference for measuring errors.
+The iterative methods use matrix--vector products and vector sums.
 
 The gradient and Hessian of the objective are
 \[
@@ -69,7 +82,7 @@ Hence, in the notation of the lecture notes, $f \in S^1_{m,L}(\reals^n)$ wheneve
 \[
 m:=\lambda_{\min}(Q), \qquad L:=\lambda_{\max}(Q), \qquad \kappa:=\frac{L}{m}.
 \]
-The underlying plain-text algorithms are therefore the course methods
+The two updates use the same initial point $y^0=x^0$. They are
 \[
 x^{t+1}=x^t-\alpha_{\mathrm{GD}}(Qx^t+p),
 \qquad
@@ -82,9 +95,10 @@ y^{t+1}&=x^t-\alpha_{\mathrm{AGD}}(Qx^t+p), \qquad \alpha_{\mathrm{AGD}}=\frac{1
 x^{t+1}&=(1+\beta)y^{t+1}-\beta y^t, \qquad \beta=\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1},
 \end{aligned}
 \]
-for accelerated gradient descent. The homomorphic-encryption layer changes the computation of $Qx^t$, but not the optimization model itself.
+for accelerated gradient descent. We score the extrapolated iterate
+$x^t$ in both the exact arithmetic calculations and the simulations.
 
-A direct connection with the course notes is obtained from kernel ridge regression. The notes write the Nystrom-approximated kernel problem as
+For a concrete example, the Nyström kernel ridge regression objective is
 \[
 F(\alpha)=\frac{\sigma^2}{2}\alpha^\top K_{mm}\alpha+\frac{1}{2}\|y-K_{nm}\alpha\|_2^2+\frac{\nu}{2}\|\alpha\|_2^2.
 \]
@@ -94,7 +108,7 @@ Expanding the square gives
 =
 \frac{1}{2}\alpha^\top K_{nm}^\top K_{nm}\alpha
 -y^\top K_{nm}\alpha
-+\frac{1}{2}y^\top y,
++\frac{1}{2}y^\top y.
 \]
 Discarding the constant term $\frac{1}{2}y^\top y$, one recovers the paper's quadratic program with
 \[
@@ -102,60 +116,56 @@ Q=\sigma^2K_{mm}+K_{nm}^\top K_{nm}+\nu I,
 \qquad
 p=-K_{nm}^\top y.
 \]
-This reduction shows that the paper fits naturally into a concrete kernel example already present in the course material.
+Here $K_{nm}$ evaluates $m$ landmark functions at $n$ observations,
+and $K_{mm}$ is their Gram matrix. The symbol $m$ in these subscripts
+counts landmarks. In the convergence analysis $m$ denotes the smallest
+eigenvalue. With $\nu>0$ and $K_{mm}\succeq 0$, every eigenvalue of
+$Q$ is at least $\nu$.
 
-\subsection{Assumptions}
+\paragraph{What the contraction argument requires.}
 
-The assumptions of the paper can be divided into optimization assumptions and homomorphic-encryption assumptions.
-
-\textit{Optimization assumptions.} The paper starts from a quadratic objective with symmetric positive semidefinite matrix,
+Proposition 3.1 of the paper gives a step bound for positive
+semidefinite $Q$. Two issues enter the proof. A minimizer exists if
+and only if $p\in\operatorname{range}(Q)$. If $p$ has a nonzero
+component in $\ker Q$, moving opposite that component drives the
+objective to $-\infty$. For example, $Q=\operatorname{diag}(1,0)$
+and $p=(0,1)^\top$ give an unbounded linear term in the second coordinate.
+When a solution exists, subtracting its stationarity equation from
+the GD step gives
 \[
-Q=Q^\top, \qquad Q \succeq 0.
+ e^{t+1}=(I-\alpha Q)e^t,\qquad e^t=x^t-x^\star .
 \]
-This is sufficient for the paper's gradient-descent convergence proposition. However, the comparison between GD and AGD, and the explicit use of the condition number $\kappa$, require the stronger hypothesis
-\[
-Q \succ 0.
-\]
-Under this condition, the objective is $m$-strongly convex and $L$-smooth, with $m=\lambda_{\min}(Q)>0$ and $L=\lambda_{\max}(Q)$. The user is also assumed to know these spectral bounds in plain text, since the step sizes of GD and AGD depend on them.
+For $L>0$ and $0<\alpha<2/L$, each positive eigenvalue contributes
+a factor strictly inside $(-1,1)$. On the null space the factor is
+one. Hence the limit is
+$-Q^\dagger p+\Pi_{\ker Q}x^0$, with $Q^\dagger$ the pseudoinverse.
+A distance to an arbitrary minimizer can remain positive. For $Q=0$
+a bounded objective is constant and every point is stationary.
 
-\textit{Homomorphic-encryption assumptions.} The paper argues that CKKS is the only suitable scheme among BFV, BGV, and CKKS, because gradient methods require non-integer step sizes. In the lecture-note notation, GD convergence needs $0<\alpha<2/L$; an integer-only arithmetic would make this condition unrealistically restrictive. A second assumption is that encrypted comparisons are not readily available, so classical stopping tests based on iterate differences or optimality gaps cannot be used directly. The number of iterations must therefore be fixed in advance. A third assumption is the existence of a finite multiplicative-depth budget, since ciphertext noise grows under multiplication. In the numerical section of the paper and of the present reproduction, the relevant budget is $18$.
+When $Q\succ0$ the operator norm is
+$\rho=\max\{|1-\alpha m|,|1-\alpha L|\}$.
+Balancing the two endpoint magnitudes minimizes this norm and gives
+$\rho=(\kappa-1)/(\kappa+1)$ for the GD step above. Consequently
+$\|e^t\|_2\le\rho^t\|e^0\|_2$ and the objective gap contracts by at
+most $\rho^{2t}$ relative to its initial value. The same spectral
+interval supplies the parameters of AGD. Both choices presume that
+the relevant bounds are available before the first update.
 
-\textit{Scope assumptions.} The paper treats only unconstrained QPs. Equality constraints are discussed only as future extensions, while inequality constraints remain difficult because they would require comparisons or projections inside the encrypted computation. For the reproduction considered here, one additional assumption is important: the implementation uses a \emph{simulated} CKKS backend rather than a full Microsoft SEAL pipeline. Therefore the optimization logic follows the paper faithfully, but the numerical section should be read as a paper-style reproduction and extension, not as a direct real-CKKS benchmark.
+\section{Accuracy at a fixed stopping point}
 
-\section{Results: Theory and Practice}
+\subsection{The arithmetic model and the finite-horizon comparison}
 
-\subsection{Theory}
-
-The main formal result of the paper is Proposition 3.1, which is the lecture-note contraction theorem specialized to a quadratic objective. Let $x^\star$ denote the minimizer. Since $Qx^\star+p=0$, one GD step satisfies
-\[
-\begin{aligned}
-x^{t+1}-x^\star
-&=x^t-\alpha(Qx^t+p)-x^\star, \\
-&=x^t-x^\star-\alpha(Qx^t-Qx^\star), \\
-&=(I-\alpha Q)(x^t-x^\star).
-\end{aligned}
-\]
-Because $Q$ is symmetric, the eigenvalues of $I-\alpha Q$ are $1-\alpha\lambda_i(Q)$, hence
-\[
-\|x^{t+1}-x^\star\|_2
-\le
-\rho(\alpha)\|x^t-x^\star\|_2,
-\qquad
-\rho(\alpha):=\max_i |1-\alpha\lambda_i(Q)|,
-\]
-Therefore, if $0<\alpha<2/L$, then $\rho(\alpha)<1$ and
-\[
-\|x^t-x^\star\|_2 \le \rho(\alpha)^t \|x^0-x^\star\|_2.
-\]
-This is exactly the linear convergence behavior proved in Theorem 1.1 of the notes. For the specific choice $\alpha_{\mathrm{GD}}=2/(m+L)$ one obtains the standard contraction factor $\rho_{\mathrm{GD}}=(\kappa-1)/(\kappa+1)$.
-
-For AGD, the paper uses the usual strongly-convex parameters $\alpha_{\mathrm{AGD}}=1/L$ and $\beta=(\sqrt{\kappa}-1)/(\sqrt{\kappa}+1)$, so the asymptotic rate depends on $\sqrt{\kappa}$ rather than $\kappa$. In plain-text optimization this makes AGD preferable, especially when the conditioning is poor. The new contribution of the paper is to show that this ranking must be reconsidered once multiplicative depth becomes the scarce resource. The proposed matrix multiplication reduces the depth of one encrypted matrix product from $3$ for JKLS to $2$, and independent consistency checks confirm the resulting iteration caps under depth budget $18$.
-
+The paper uses CKKS for approximate real arithmetic, including
+fractional step sizes. It sets the iteration count before evaluating
+the objective. A depth unit counts one level of sequential
+multiplication. Parallel products at the same level affect work
+without increasing this critical path. Table~\ref{tab:mmult-costs}
+summarizes the cost conventions used in the comparison.
 \begin{table}[H]
 \centering
 \small
 \begin{threeparttable}
-\caption{Three-line comparison of encrypted matrix-multiplication cost models under depth budget $18$.}
+\caption{Matrix product costs and iteration limits for depth 18. A dash indicates a layout outside the two iterative comparisons.}
 \label{tab:mmult-costs}
 \begin{tabular}{lccccc}
 \toprule
@@ -163,20 +173,38 @@ Method & Ciphertexts & Complexity & Plain-cipher mult. & Depth & GD / AGD caps \
 \midrule
 Halevi-Shoup & $d$ & $O(d^2)$ & 0 & 1 & -- \\
 JKLS & 1 & $O(d)$ & 2 & 3 & 6 / 4 \\
-Proposed & 1 & $O(d)$ & 1 & 2 & 9 / 6 \\
+Bertolace et al. & 1 & $O(d)$ & 1 & 2 & 9 / 6 \\
 \bottomrule
 \end{tabular}
 \end{threeparttable}
 \normalsize
 \end{table}
 
-Under the proposed matrix routine, one HE-GD step consumes depth $2$, while one HE-AGD step consumes depth $3$ because of the extra momentum update. Hence, under total depth budget $18$,
+The product used by Bertolace et al. consumes two levels. Momentum
+adds a third level to each AGD step. At depth 18 this allows
+$\lfloor 18/2\rfloor=9$ GD steps or $\lfloor 18/3\rfloor=6$ AGD
+steps. We compare the last scheduled iterates. Selecting the best
+earlier point would require a way to compare objective values.
+
+For an eigenvalue $\lambda$ of $Q$, let $P_t(\lambda)$ be the error
+factor in that eigendirection. GD gives
+$P_t=(1-2\lambda/(m+L))^t$. For AGD, start from $P_0=Y_0=1$ and compute
 \[
-N_{\mathrm{GD}}=\left\lfloor\frac{18}{2}\right\rfloor=9,
-\qquad
-N_{\mathrm{AGD}}=\left\lfloor\frac{18}{3}\right\rfloor=6.
+ Y_{t+1}=(1-\lambda/L)P_t,\qquad
+ P_{t+1}=(1+\beta)Y_{t+1}-\beta Y_t .
 \]
-The interpretation is the main insight of the paper: under a fixed depth budget the relevant comparison is not between GD and AGD after the same number of iterations, but between the best iterate each method can reach before the circuit saturates. The numerical sweep of $100$ repetitions for each $(d,\kappa,\text{method})$ verifies exactly this threshold effect: for all tested dimensions $d \in \{2,4,8\}$, GD is preferred for $\kappa \in \{1.5,2,3,5\}$, while AGD is preferred for $\kappa \in \{10,20,50\}$. Thus the paper leaves the lecture-note convergence theory unchanged, but it changes the practical choice of first-order method by introducing multiplicative depth as an additional optimization resource. Figure~\ref{fig:numerics}(a) compares the analytical cost models, while Figure~\ref{fig:numerics}(b) displays the empirical crossover region.
+Writing $a_j$ for the coordinates of $e^0$ in an orthonormal
+eigenbasis, the endpoint gap is exactly
+\begin{equation}\label{eq:gap}
+ f(x^t)-f(x^\star)=\tfrac12\sum_{j=1}^{d}\lambda_j a_j^2
+ P_t(\lambda_j)^2 .
+\end{equation}
+Thus two quadratics with the same extreme eigenvalues can favor
+different methods. In particular the AGD factor at $L$ vanishes
+after the second update. In the $m$ direction the same iteration
+can leave appreciable error. For a uniform random initial direction of
+unit length, $\mathbb E[a_j^2]=1/d$ by symmetry, which yields the
+mean gap in exact arithmetic without sampling.
 
 \begin{figure}[tbp]
 \centering
@@ -190,7 +218,7 @@ The interpretation is the main insight of the paper: under a fixed depth budget 
 \begin{subfigure}[t]{0.48\linewidth}
 \centering
 \includegraphics[width=\linewidth]{results/paper/paper_gd_vs_agd_win_region_heatmap.pdf}
-\caption{Preferred encrypted method over $(d,\kappa)$.}
+\caption{Ratio of the two median gaps.}
 \label{fig:panel-heatmap}
 \end{subfigure}
 
@@ -206,22 +234,85 @@ The interpretation is the main insight of the paper: under a fixed depth budget 
 \begin{subfigure}[t]{0.48\linewidth}
 \centering
 \includegraphics[width=\linewidth]{results/kernel/kernel_depth_budget_comparison.pdf}
-\caption{Encrypted kernel performance versus consumed depth.}
+\caption{Kernel gaps against simulated depth.}
 \label{fig:panel-depth}
 \end{subfigure}
-\caption{Consolidated numerical evidence. Panels (a) and (b) summarize the theory-side comparison between encrypted GD and AGD under the multiplicative-depth model. Panels (c) and (d) report the corresponding kernel extension.}
+\caption{Arithmetic cost, simulated final gaps and the kernel fit. In panel (b) negative values of $\log_{10}(\mathrm{median}_{\rm AGD}/\mathrm{median}_{\rm GD})$ favor acceleration. Panels (c) and (d) use the same ten landmarks.}
 \label{fig:numerics}
 \end{figure}
 
-\subsection{Practice}
+\subsection{Paired comparisons across quadratic programs}
 
-The submitted code file is \texttt{he\_qp.py}, which is included in the accompanying code folder. This program was executed to generate the experiments reported in this subsection, and the same folder contains the corresponding figures, tables, and auxiliary outputs obtained from those runs. To test whether the paper's depth-limited GD/AGD tradeoff persists in the kernel setting of the course project, the Nystrom regression objective is rewritten in the coefficient vector $\alpha$ as $F(\alpha)=\frac{1}{2}\alpha^\top Q\alpha + p^\top \alpha$, with the same quadratic-program structure as in the paper. The numerical study then compares plain GD, plain AGD, simulated HE-GD, and simulated HE-AGD. For the kernel instance considered here, the resulting quadratic program has dimension $10$, condition number $\kappa \approx 387.83$, and parameters $\sigma = 0.5$ and $\nu = 1.0$, so the problem lies in the ill-conditioned regime where the theory predicts an advantage for AGD.
+For each pair $(d,\kappa)$ the experiment draws 100 orthogonal bases
+from Gaussian matrices by QR factorization. Eigenvalues lie on a
+geometric grid from $1$ to $\kappa$. The optimum is Gaussian and the
+starting point lies one unit away in a uniformly random direction.
+Each pair of methods shares the objective and starting point. The
+simulator tracks depth and perturbs floating-point operations with
+independent random draws whose scale depends on the operation, depth
+and magnitude. Its error scale is a numerical convention. It provides
+no measurements of an encryption library or hardware throughput.
+
+The ratio of medians in Figure~\ref{fig:numerics}(b) favors GD at
+$\kappa\in\{1.5,2,3,5\}$ and AGD at $\kappa\in\{10,20,50\}$ for
+all three dimensions. These rankings agree with Table~III of the paper.
+The frequency of improvement on individual problems is a different
+quantity. Table~\ref{tab:pairs} counts instances with a smaller AGD gap.
+At $d=8$ the proportion rises from 30\% at $\kappa=5$ to 66\% at
+$\kappa=10$. Even above the crossover, 34 of the 100 paired instances
+at $\kappa=10$ favor GD.
+\begin{table}[htbp]
+\centering\small
+\caption{Smaller simulated objective gap after six AGD steps than
+after nine GD steps, out of 100 paired instances per cell.}
+\label{tab:pairs}
+\begin{tabular}{@{}crrrrrrr@{}}
+\toprule
+$d\backslash\kappa$ & 1.5 & 2 & 3 & 5 & 10 & 20 & 50\\
+\midrule
+2 & 8 & 2 & 11 & 41 & 83 & 94 & 99\\
+4 & 26 & 2 & 15 & 43 & 82 & 92 & 93\\
+8 & 46 & 5 & 7 & 30 & 66 & 88 & 93\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first row admits an exact probability calculation. For
+$d=2$ let $D_j=\lambda_j(P_{6,\mathrm{AGD}}(\lambda_j)^2-
+P_{9,\mathrm{GD}}(\lambda_j)^2)$, ordering the smaller eigenvalue
+first. For $\kappa=5$ and $10$ we have $D_1>0>D_2$.
+By~\eqref{eq:gap}, acceleration wins if
+$a_1^2<-D_2/(D_1-D_2)$. For a uniform point on the circle
+$\Pr(a_1^2<u)=2\arcsin(\sqrt{u})/\pi$ for $0\le u\le 1$,
+since $a_1$ is the cosine of a uniform angle. The exact win
+probabilities are 0.411 and 0.779, close to the simulated fractions
+0.41 and 0.83. Variation in direction alone accounts for much of
+the overlap between the methods.
+
+At $d=8$ and $\kappa=1.5$, equation~\eqref{eq:gap} gives a mean
+GD gap of $4.11\times10^{-14}$ in exact arithmetic. The simulated
+median exceeds $10^{-8}$. Here the imposed perturbations are large
+relative to the remaining optimization error, so the near tie in paired
+counts depends on the numerical model. At $d=8$ and $\kappa=10$, the
+exact means are 0.0191 and 0.00553 for GD and AGD respectively, and
+the simulated median difference within pairs is $-0.00678$ for AGD
+minus GD. The direction of the advantage is visible with either
+calculation.
+
+\subsection{The kernel problem and a nine-step benchmark}
+
+The kernel instance uses the first 100 observations and ten landmarks
+drawn without replacement with seed 42, $k(x,z)=\exp(-(x-z)^2)$,
+$\sigma=0.5$, $\nu=1$ and zero initial coefficients.
+The resulting condition number is 387.83. In Table~\ref{tab:kernel-results}
+the first two rows compare methods at equal iteration count. The last
+two compare them at equal simulated depth.
 
 \begin{table}[H]
 \centering
 \small
 \begin{threeparttable}
-\caption{Kernel-extension results for the course baselines and their encrypted counterparts.}
+\caption{Kernel ridge regression. The gap is measured relative to a direct linear solve.}
 \label{tab:kernel-results}
 \begin{tabular}{
   l
@@ -233,24 +324,60 @@ The submitted code file is \texttt{he\_qp.py}, which is included in the accompan
 \toprule
 {Method} & {Iterations} & {Final depth} & {Final gap} & {Coeff. error} \\
 \midrule
-Plain GD & 80 & 80 & 1.5182 & 0.1390 \\
-Plain AGD & 80 & 80 & \num{4.71e-4} & 0.0124 \\
+Plain GD & 80 & {--} & 1.5182 & 0.1390 \\
+Plain AGD & 80 & {--} & \num{4.71e-4} & 0.0124 \\
 HE-GD & 9 & 18 & 6.6354 & 1.0779 \\
 HE-AGD & 6 & 18 & 2.9020 & 0.9672 \\
 \bottomrule
 \end{tabular}
 \begin{tablenotes}[flushleft]
 \footnotesize
-\item The plain runs report the executed iteration count in the ``Final depth'' column; the encrypted runs report consumed multiplicative depth.
+\item Coefficient error is Euclidean distance to the solution. Depth applies to simulated HE runs.
 \end{tablenotes}
 \end{threeparttable}
 \normalsize
 \end{table}
 
-Since $Q\alpha^\star+p=0$ at the kernel optimum and $Q$ is symmetric, the identity $F(\alpha)-F(\alpha^\star)=\frac{1}{2}(\alpha-\alpha^\star)^\top Q(\alpha-\alpha^\star)$ shows that the final gap and the coefficient error in Table~\ref{tab:kernel-results} measure the same deviation in the $Q$-induced and Euclidean geometries, respectively. The practical conclusions are therefore clear. First, the plain-text baselines strongly favor AGD: after $80$ iterations the AGD gap is already below $10^{-3}$, whereas GD remains above $1$. Second, the encrypted methods are much less accurate because the depth budget of $18$ truncates the iterations at $9$ for HE-GD and $6$ for HE-AGD. Third, the ordering predicted by the theory is preserved: on this highly ill-conditioned kernel problem, HE-AGD still outperforms HE-GD. This is visible in Figure~\ref{fig:numerics}(c), where the HE-AGD reconstruction lies closer to the closed-form curve, and in Figure~\ref{fig:numerics}(d), where the AGD gap decreases more rapidly as multiplicative depth is consumed. The numerical study is thus consistent with the theoretical depth model, while remaining a simulated-CKKS reproduction rather than a hardware-level benchmark of deployed homomorphic-encryption software.
+At the same short horizons, equation~\eqref{eq:gap} gives gaps of
+6.63694 and 2.90261 without perturbations. Their proximity to the
+simulated values locates the main loss of accuracy in early termination.
+The AGD objective gap falls by more than half relative to GD, while
+the Euclidean distance improves by about a tenth. The objective
+weights coefficient errors by curvature, so progress in a few steep
+directions can explain the difference.
 
-\section{Conclusion}
+\paragraph{A fixed sequence of steps.}
+If only the endpoints $m<L$ are known, one can minimize the largest
+relative objective gap over all initial directions and spectra in
+$[m,L]$ for a degree-nine residual polynomial satisfying $P(0)=1$.
+With $z(\lambda)=(L+m-2\lambda)/(L-m)$ the solution is
+\[
+ P(\lambda)=T_9(z(\lambda))/T_9(z(0)),\qquad T_9(\cos\theta)=\cos(9\theta).
+\]
+Indeed, the maximum relative gap equals $\max_{[m,L]}|P|^2$
+by~\eqref{eq:gap}. The displayed polynomial alternates in sign with
+equal absolute value at ten extrema. A strictly better competitor
+would force their difference to have a zero between each successive
+pair and another at zero, impossible for a nonzero polynomial of
+degree at most nine. Taking reciprocals of the nine roots in the
+$\lambda$ variable gives a sequence of gradient steps with this
+terminal polynomial.
 
-This paper shows how a familiar smooth strongly convex quadratic problem from the course changes once encrypted computation imposes a hard depth budget. The optimization model remains in $S^1_{m,L}$, so the lecture-note analysis of GD and AGD still applies, but the relevant performance criterion is no longer asymptotic rate at equal iteration count. Instead, one must compare the best accuracy achievable at equal multiplicative depth. In that regime, the paper does not introduce a new descent method; rather, it changes the practical ranking of existing first-order methods. The kernel experiment confirms that this message is not restricted to synthetic QPs, since the same GD/AGD crossover appears after rewriting kernel regression as a quadratic program. From the viewpoint of the course, the paper is therefore a useful example of how implementation constraints can modify algorithm selection without changing the underlying convex-optimization theory.
+On the kernel instance the exact arithmetic gap is 2.36948, below both
+short-horizon values. This benchmark concerns the endpoint. Large
+intermediate factors can amplify perturbations, and the simulated
+comparison in Table~\ref{tab:kernel-results} covers only GD and AGD.
+The criterion also matters. For $d=2$ and $\kappa=50$ the mean gap
+over random directions is 0.300 for the minimax polynomial and 0.122
+for AGD. Minimizing the largest relative error leaves room for another
+method to achieve a smaller mean absolute error.
+
+\paragraph{Implications.}
+The depth budget determines the stopping points, while the spectrum
+and the initial residual determine the error left at those points.
+The paired results quantify the variation hidden by a comparison of
+medians. For a known regression design, evaluating the residual
+polynomials on its eigenvalues gives a direct way to compare candidate
+schedules before running the arithmetic simulation.
 
 \end{document}
