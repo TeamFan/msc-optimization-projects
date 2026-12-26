@@ -47,13 +47,13 @@ python nurse-scheduling/p2_improve.py --solver cp_sat --strengthen 1,2,3
 Without arguments the scripts ask for the instance and solver interactively.
 Each run writes a Gantt chart and a route map (coordinates are reconstructed
 from the travel-time matrix with classical MDS) to the working directory;
-the figures used in the report are in `nurse-scheduling/figures/`.
+sample charts from the routing solvers are in `nurse-scheduling/figures/`.
 
 The report is in [`nurse-scheduling/report/nurse_scheduling_report.pdf`](nurse-scheduling/report/nurse_scheduling_report.pdf).
 
 ### Exact route costs
 
-The [subset recurrence and optimality proof](nurse-scheduling/report/route_costs.pdf)
+The subset recurrence and optimality proof in the report
 give minima of 186 and 337 minutes for one nurse and 354 and 848 minutes
 for two. The last value equals the incumbent from the time-limited run.
 The independent calculation enumerates patient subsets and retains
@@ -67,4 +67,6 @@ replays every service, return time and route cost.
 cd nurse-scheduling
 c++ -std=c++17 -O3 exact_routes.cpp -o /tmp/exact_routes
 python check_routes.py /tmp/exact_routes
+python timeline.py /tmp/exact_routes
+(cd report && latexmk -pdf nurse_scheduling_report.tex)
 ```

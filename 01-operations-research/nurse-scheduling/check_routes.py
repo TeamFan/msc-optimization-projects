@@ -27,6 +27,7 @@ def solve(executable, data):
         total += length
     assert sorted(seen) == list(range(1, data.P+1)) and total == int(out[0])
     print(data.name, *out, sep="\n", flush=True)
+    return out
 
 
 if __name__ == "__main__":

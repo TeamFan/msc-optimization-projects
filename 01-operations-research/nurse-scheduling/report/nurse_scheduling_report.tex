@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.65cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,newtxtext,newtxmath,microtype,tikz,graphicx}
+\linespread{1.08}
+\title{Home-care nurse routing with flexible departure times}
+\author{Xiangyu Luo}
+\date{Introduction to Operations Research and its Applications}
+\begin{document}
+\maketitle
+\section{Routing and shift duration}
+The twenty-patient instance requires a minimum of 848 minutes of work
+across two nurses. Service alone takes 555 minutes. The balance depends
+on which nurse visits each patient, the order of visits and when the
+nurses leave the depot. An earlier start can turn time outside a shift
+into waiting inside it. This makes departure time a decision even when
+the visit order is fixed.
+
+Let $P$ denote the patients, $K$ the nurses, $0$ the depot and $r$ its
+return copy. The arcs run from $\{0\}\cup P$ to $P\cup\{r\}$, excluding
+loops. Set $T_{ir}=T_{i0}$ and $T_{0r}=0$. A direct trip from $0$ to
+$r$ represents an idle nurse. Patient $i$ requires uninterrupted service
+of duration $d_i$ within $[S_i,F_i]$. All shifts must lie in $[L,A]$.
+The binary variable $x^k_{ij}$ selects an arc for nurse $k$. Write
+$x^k(\delta^+(i))$ and $x^k(\delta^-(i))$ for outgoing and incoming
+sums. Each patient has a single service time $s_i$ because assignment
+is exclusive. For each nurse set $s_0^k=u_k$, $s_r^k=v_k$ and $s_i^k=s_i$
+at patient nodes. Taking $d_0=0$ gives the common formulation
+\begin{align}
+ \min\quad &\sum_{k\in K}(v_k-u_k) \\
+ x^k(\delta^+(0))&=x^k(\delta^-(r))=1 &&k\in K,\\
+ x^k(\delta^-(i))&=x^k(\delta^+(i)) &&i\in P,\ k\in K,\\
+ \sum_{k\in K}x^k(\delta^-(i))&=1 &&i\in P,\\
+ L\le u_k&\le v_k\le A &&k\in K,\\
+ S_i\le s_i&\le F_i-d_i &&i\in P,\\
+ s_j^k&\ge s_i^k+d_i+T_{ij}-M_{ij}(1-x^k_{ij})
+ &&(i,j)\text{ an arc},\ k\in K .
+\end{align}
+Summing the last inequality around an active patient cycle gives a
+contradiction since service times are positive. Flow balance therefore
+produces depot-to-depot routes. With one nurse, the patient constraints
+force the route to visit every patient.
+
+\paragraph{Formulation strength and search.}
+For a patient arc take $M_{ij}=\max(0,F_i+T_{ij}-S_j)$.
+The latest possible finish at the origin and earliest possible start at
+the destination make the inactive constraint redundant. Use $A$ for the
+depot's latest departure and $L$ for the earliest possible return.
+An arc into $j$ can be deleted if even the earliest finish at its origin
+plus travel exceeds $F_j-d_j$. The twenty-patient instance has
+$21^2-20=421$ possible arcs per nurse, of which 81 fail this test.
+
+The strengthened model orders nurses by the index of their first stop,
+assigning the sink the largest index. Identical nurses can always be
+permuted into this order. A second constraint accounts explicitly for the
+part of each shift spent travelling and providing care,
+\[
+ v_k-u_k\ge \sum_{(i,j)}(T_{ij}+d_i)x^k_{ij}.
+\]
+This follows by adding active precedences along a route. It can tighten
+the continuous relaxation because fractional arc variables reduce the
+force of individual big-$M$ inequalities. The inequality leaves waiting
+time free to vary with the visit order.
+
+CBC solves the single-nurse mixed-integer programmes with continuous
+times. For two nurses the CP-SAT model uses integer minutes and a
+300-second limit. The ten-patient team run certifies 354 minutes.
+For twenty patients the time limit leaves an incumbent at 848 minutes.
+The following recurrence supplies a lower bound that matches it and
+explains why integer minutes suffice for these data.
+
+\section{Exact optimisation over routes}
+Consider a fixed prefix ending at patient $i$ after visiting set $S$.
+For departures $u\in[L,b]$, its earliest possible completion time is
+$f(u)=\max\{e,u+q\}$. Here $e=f(L)$, $q$ is the sum of travel and service
+times, and $b$ is the latest feasible departure. The empty prefix at the
+depot has label $(L,0,A)$. To append $j\notin S$, put $a=T_{ij}+d_j$ and set
+\[
+ e'=\max\{e+a,S_j+d_j\},\qquad q'=q+a,\qquad
+ b'=\min\{b,F_j-q'\}.
+\]
+Indeed, the earliest finish is $\max\{f(u)+a,S_j+d_j\}$, so the deadline
+requires both $e'\le F_j$ and $u\le F_j-q'$. Discard a prefix if $e'>F_j$,
+$b'<L$ or $e'>A$. For fixed $(S,i)$ a label with smaller or equal $e,q$
+and larger or equal $b$ accommodates every departure of the other label
+and finishes no later. Applying the recurrence to any common suffix
+preserves this ordering. Keeping one representative of a tie therefore
+preserves the optimum.
+
+For a return trip of length $r=T_{i0}$ the latest departure is
+$u^*=\min\{b,A-r-q\}$. Require $u^*\ge L$ and $e+r\le A$. Since
+$f(u)+r-u=\max\{e-u,q\}+r$ decreases weakly in $u$, the minimum shift
+length is attained at $u^*$. Integer input times yield integer endpoints,
+so this calculation also covers real-valued departures.
+
+
+Let $C(S)$ be the minimum over feasible returns, with $C(\varnothing)=0$
+and $C(S)=+\infty$ for an infeasible set. Every pair of routes partitions
+the patient set $P$, and each partition permits independent departure times.
+Consequently the two-nurse optimum is $\min_{S\subseteq P}
+[C(S)+C(P\setminus S)]$. Exchanging nurses leaves cost unchanged, so the
+first route can contain patient 1. The recurrence extends every surviving prefix by each unvisited patient.
+Induction on subset size proves that each feasible order is represented
+or dominated. The number of subsets grows exponentially, making this a
+useful benchmark for small teams.
+The implementation uses a bit mask for $S$ and processes masks in
+increasing numerical order. Adding any absent bit increases the mask, so
+the list at a state is final when visited. Only its cheapest completed
+route and the corresponding departure time need to survive once its
+extensions have been sent forward. This also gives a direct test of the
+empty-route convention, since $C(\varnothing)=0$ lets one nurse cover
+all patients whenever the horizon permits.
+
+\begin{center}
+\begin{tabular}{@{}p{.89\linewidth}@{}}
+\toprule
+\textit{Route labels and partition search} \\
+\midrule
+Initialise the empty route at the depot. Set every nonempty cost to $+\infty$. \\
+For each mask $S$ in increasing order, scan its surviving labels. \\
+\quad Test the return arc and retain the shortest completed shift for $S$. \\
+\quad Extend to each unvisited patient and check the new departure interval. \\
+\quad At the destination discard dominated labels and retain the visit order. \\
+For one nurse read $C(P)$. For two nurses scan complementary masks. \\
+\bottomrule
+\end{tabular}
+\end{center}
+\section{Schedules and alternative optima}
+Table~\ref{tab:cost} gives one optimum per instance. Each row starts and
+ends at the depot. The two ten-patient instances have different service
+data and horizons, so their difference in work time cannot identify a
+staffing effect. The first two examples use one nurse. The two team
+examples allow separate departure times and a common return deadline.
+
+\begin{table}[!ht]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Exact routes and durations in minutes. The first column gives nurses,
+patients and the nurse identifier within each team.}
+\label{tab:cost}
+\begin{tabular}{@{}llcrrrr@{}}
+\toprule
+Case & Patients in order & Shift & Care & Travel & Wait & Total \\
+\midrule
+\csname @@input\endcsname shifts.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=.029cm,y=.80cm,font=\scriptsize]
+\foreach \i in {0,...,8}{
+\draw[gray!25] ({60*\i},-5.2) -- ({60*\i},.7);
+\node at ({60*\i},1) {\the\numexpr7+\i\relax:00};}
+\input{bars}
+\end{tikzpicture}
+\caption{Travel (grey), waiting (orange) and service (teal) on a common
+clock. Numbers identify patients. The morning instances close at 11:00,
+the full-day instances at 15:00.}
+\end{figure}
+
+In the five-patient case the departure can vary without incurring waiting.
+The ten-patient single route illustrates a second source of ties. Visiting
+patients 6 and 3 in the opposite order after patient 1 gives 150 minutes
+of travel and 22 of waiting. The route in the table saves three minutes
+on the road but spends those minutes waiting. Both require 337 minutes.
+
+For the small team, routes $(2,3,7,8)$ and $(1,5,4,6,9,10)$ departing
+at 07:19 and 07:24 also attain 354 minutes. They require 17 minutes of
+waiting in total, compared with five in the table. In the large team,
+reordering the second route to $(11,13,12,20,14,8,5,10,19,18,16)$ and
+leaving at 07:11 still uses 457 minutes. The team total is unchanged.
+A secondary objective could choose among ties by waiting time, travel
+time or the longer shift, depending on which resource matters.
+
+The calculations use the travel matrices and windows in \texttt{p1.py}
+and \texttt{p2.py}. The subset solver stores each visit order alongside its
+label. A separate forward traversal checks every deadline, each depot
+return and exact coverage before drawing the schedules.
+\end{document}
