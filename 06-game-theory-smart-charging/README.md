@@ -1,65 +1,50 @@
-# Applied Game Theory — Decentralized EV Smart Charging for Decarbonization
+# Decentralized electric vehicle charging
 
-Practical project of the *Applied Game Theory* course: schedule the night
-charging of a 15-million-vehicle EV fleet so as to minimise the CO₂ content of
-French electricity, using a decentralized best-response mechanism.
+[Report](report/smart_charging_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/06-game-theory-smart-charging/report/smart_charging_report.pdf) · [LaTeX](report/smart_charging_report.tex) · [Centralized comparison](results/centralized_check.csv) · [Plant-level scores](results/dispatch_scores.csv)
 
-## Model
+How does the ranking of charging schedules depend on the way generation
+emissions are counted? The study uses four day-ahead demand profiles
+from [RTE éCO₂mix](https://www.rte-france.com/en/eco2mix) and the
+[charging scenarios](data/ev_scenarios.csv) supplied with the course.
+The 500 simulated vehicles represent a fleet of 15 million. Each
+vehicle must meet its energy requirement within its plug-in window
+at a charging rate of up to 7 kW.
 
-* **CO₂ curve `f_CO2`** — merit-order approximation: production assets
-  (2022 French capacities, wind/solar capacity factors 0.3/0.2) are sorted by
-  variable cost, and each load segment receives the cumulative combustion
-  emission rate (piecewise-linear, convex).
-* **EV problem `P_j`** — each EV minimises the emissions of the total load
-  `ℓ_NF + Σ ℓ_EV` over its plug-in window, subject to a 7 kW power limit and
-  its energy need; solved with the **water-filling** heuristic.
-* **Best-Response Dynamics** — EVs update sequentially until the squared move
-  norm drops below η; the game is an exact-potential team game and BRD reaches
-  the stopping criterion in 3–7 sweeps. 500 simulated EVs are scaled up to the
-  national fleet ("meta-EVs").
-* **Optimality** — because f_CO2 is piecewise linear, not every Nash equilibrium
-  need be optimal; valley-filling equilibria (what water-filling produces) are
-  optimal for any convex emission curve (report, Proposition 1).
-* **Reference policies** — Plug-and-Charge (PC), Off-Peak with seeded random
-  start in 22:00–06:00 (OP), and a synchronized Off-Peak where the whole fleet
-  starts at 22:00 (OP-22, herding stress test).
+## Two ways to score the same schedules
 
-Data (`data/`): RTE eCO2mix day-ahead load forecasts (2019/2020, summer and
-winter days) and the EV arrival/departure/energy scenarios of the practical.
+The course objective uses cumulative combustion rates in merit order,
+giving a convex piecewise-linear function of total load. Vehicles apply
+sequential water-filling updates to this common objective. Over the four
+days the stopping test takes three to seven sweeps and the final score
+matches the centralized linear program to numerical precision.
+
+| Daily course score (tonnes CO₂) | Plug-and-charge | Random off-peak start | Best responses | Change from plug-and-charge |
+| --- | ---: | ---: | ---: | ---: |
+| Summer 2019 | 143,790 | 141,684 | 141,684 | −1.5% |
+| Winter 2019 | 395,700 | 351,850 | 332,257 | −16.0% |
+| Summer 2020 | 93,699 | 88,842 | 85,640 | −8.6% |
+| Winter 2020 | 470,941 | 419,486 | 399,541 | −15.2% |
+
+Charging at arrival scores better than the best-response schedule on
+both summer days when each plant contributes its own combustion rate.
+A flow through zero-rate capacity attains the plant-level minimum on
+three days. In winter 2020 the maximum-flow lower bound and the
+best-response schedule agree at 40,615.63 tonnes. Demand above installed
+capacity uses the last plant's rate.
+
+The [load metrics](results/intermediate_metrics.csv) also cover a
+synchronized 22:00 start. [Threshold totals](results/threshold_metrics.csv)
+give hours and energy above the nuclear and gas breakpoints.
+
+## Reproduction
+
+From the course directory, run the simulation and then score the
+schedules and check the centralized optimum. The [headroom calculation](headroom.py)
+allocates charging within the available zero-rate capacity.
 
 ```bash
-python smart_charging.py       # ~1 min, writes results/
-python dispatch_scores.py      # fixed-policy comparison and plant-rate optimum
-python centralized_check.py    # ~10 s, BRD vs. centralized LP optimum (HiGHS)
+python smart_charging.py
+python dispatch_scores.py
+python centralized_check.py
+latexmk -cd -pdf report/smart_charging_report.tex
 ```
-
-Outputs: load and EV-only profiles per scenario, water-filling views of the
-BRD equilibrium, BRD convergence, CO₂ comparison, nuclear-availability
-sensitivity, `summary.csv`, `intermediate_metrics.csv` (emissions, EV carbon
-intensity, peak/mean/std of the load) and `threshold_metrics.csv` (hours and
-MW·h above the nuclear and gas merit-order thresholds).
-
-## Cumulative course score (daily CO₂, tonnes)
-
-| Scenario | PC | OP | BRD | BRD vs. PC |
-|---|---|---|---|---|
-| 2019 summer | 143,790 | 141,684 | 141,684 | −1.5 % |
-| 2019 winter | 395,700 | 351,850 | 332,257 | −16.0 % |
-| 2020 summer | 93,699 | 88,842 | 85,640 | −8.6 % |
-| 2020 winter | 470,941 | 419,486 | 399,541 | −15.2 % |
-
-BRD attains the centralized LP optimum in every scenario (relative gap below
-10⁻¹⁵, `results/centralized_check.csv`), is never worse than the reference
-policies, keeps the peak load within 2 % of the non-flexible peak (PC: +40–57 %,
-OP-22: +143–234 %) and never crosses the gas threshold. The gain over PC shrinks
-as nuclear availability increases (21.7 % at 0.3 → ~0 % at 0.9).
-
-Using each plant’s own combustion rate changes the summer ranking.
-With the same charging profiles, plug-and-charge scores below BRD on
-both summer days. A flow through zero-rate capacity attains the plant
-optimum on three days. In winter 2020 a maximum-flow bound and the BRD
-schedule agree at 40,615.63 tonnes. The plant-rate calculation uses the
-last rate for backup demand above capacity. Daily results, backup energy
-and lower bounds are in `results/dispatch_scores.csv`.
-
-The report is [`report/smart_charging_report.pdf`](report/smart_charging_report.pdf).
