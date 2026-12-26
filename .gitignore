@@ -48,3 +48,6 @@ outcmaes*
 /04-stochastic-optimization/results/*_comparison.png
 /04-stochastic-optimization/results/generalization_gap.png
 /04-stochastic-optimization/results/gradient_norm.png
+
+# Exploratory method comparison
+/05-online-learning/results/fig_algorithm_family_overview.png
