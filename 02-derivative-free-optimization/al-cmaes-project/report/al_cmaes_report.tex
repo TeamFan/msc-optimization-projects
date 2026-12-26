@@ -33,6 +33,10 @@
 
 % ---------- Hyperlinks & references ----------
 \usepackage[hidelinks]{hyperref}
+\makeatletter
+\providecommand*{\theHALG@line}{}
+\renewcommand*{\theHALG@line}{\arabic{algorithm}.\arabic{ALG@line}}
+\makeatother
 \usepackage[nameinlink,capitalise]{cleveref}
 
 % ---------- Captions ----------
