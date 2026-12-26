@@ -33,6 +33,9 @@
 \vspace{0.1em}
 
 \section{Saddle inequalities and feasible sets}
+The method of Nie, Yang and Zhou (\emph{The Saddle Point Problem of
+Polynomials}, arXiv:1809.01218) uses two global optimization problems
+to decide whether a stationary pair solves the game.
 Let $X \subseteq \R^n$, $Y \subseteq \R^m$, and let $F(x,y)$ be a polynomial. A pair $(x^\ast,y^\ast) \in X \times Y$ is a saddle point if
 \[
 F(x^\ast,y) \leq F(x^\ast,y^\ast) \leq F(x,y^\ast)
@@ -83,7 +86,7 @@ obtained from polynomial left inverses of the corresponding constraint matrices.
 \qquad
 \nabla_y F(x,y)=\sum_j \mu_j(x,y)\nabla h_j(y),
 \]
-as well as the corresponding complementarity conditions. This converts the saddle-point question into a family of polynomial optimization problems. 
+as well as the corresponding complementarity conditions. This converts the saddle-point question into a family of polynomial optimization problems.
 
 For constraints written as $g_i,h_j\ge0$, the minimizer has
 $\lambda_i\ge0$ while the maximizer has $\mu_j\le0$. Equality multipliers
@@ -196,17 +199,22 @@ $\phi(z)=0$ and $\psi(z)\ge 0$. Lasserre's hierarchy replaces it with a moment r
 \[
 \min \langle p,w\rangle
 \quad
-\text{subject to } M_k(w)\succeq 0,\ L_{\phi}^{(k)}(w)=0,\ L_{\psi}^{(k)}(w)\succeq 0.
+\text{subject to } w_0=1,\ M_k(w)\succeq 0,\ L_{\phi}^{(k)}(w)=0,\ L_{\psi}^{(k)}(w)\succeq 0.
 \]
 Here $w$ is a truncated moment sequence, $M_k(w)$ is the moment matrix, and
 $L_{\phi}^{(k)}(w),L_{\psi}^{(k)}(w)$ are localizing matrices encoding the equality and inequality
-constraints. As the order $k$ increases, the relaxation becomes tighter. When flat truncation
-holds, the optimizer can be extracted from the moment data; if a sufficiently high relaxation is
-infeasible, then so is the original polynomial problem.
+constraints. The equation $w_0=1$ fixes the mass. Every feasible point
+gives a feasible moment vector through its unit point mass, so infeasibility
+at any order implies infeasibility of the polynomial problem.
 
-The archimedean-type assumptions used in the convergence statements are important here. They
-prevent feasible moment sequences from escaping to infinity and make it possible for the relaxation hierarchy to recover
-actual minimizers and maximizers after finitely many steps.
+Under an Archimedean condition on the constraint ideal and quadratic module,
+the bounds converge to the minimum on a nonempty feasible set. Finite
+extraction requires more. For order $t$ covering the objective and constraints,
+the flatness test compares $\operatorname{rank} M_t$ with
+$\operatorname{rank} M_{t-d}$, where $d$ is the largest half-degree of
+the constraints rounded up, at least one. Equality for an optimal feasible
+truncation permits atomic extraction. In computation a numerical rank
+decision can change as the tolerance varies.
 
 \section{Results and Discussion}
 \paragraph{Finite refinement.}
@@ -250,13 +258,12 @@ saddle point $x^\ast=(0,1,0)$, $y^\ast=(\tfrac12,\tfrac12,0)$, value $\tfrac14$,
 round (saddle gap $4\cdot10^{-8}$)\\
 $F=xy+x^2-y^2$ on $[-1,1]^2$ & saddle point $(0,0)$ in the first round\\
 $F=(x-y)^2$ on $[-1,1]^2$ & two candidates fail ($\vartheta_2-\vartheta_1\approx2.7$ and $4.0$);
-after two exclusion cuts the upper-level relaxation is infeasible, certifying that no saddle point
-exists ($\min\max=1>0=\max\min$)\\
+after two exclusion cuts the solver reports infeasibility. The exact minimax gap confirms nonexistence ($\min\max=1>0=\max\min$)\\
 \hline
 \end{tabular}
 \end{center}
 
-\section{Exact solutions of the three examples}
+\paragraph{Exact solutions of the three examples.}
 In the simplex example set $x^*=(0,1,0)$. Then
 $F(x^*,y)=y_2(1-y_2)$, so the maximizing responses have $y_2=1/2$.
 For each such response,
