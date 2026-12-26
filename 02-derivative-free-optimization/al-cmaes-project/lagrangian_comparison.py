@@ -7,9 +7,13 @@ Two-stage comparison for constrained optimization:
 """
 
 import numpy as np
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+except ModuleNotFoundError:
+    if __name__ == "__main__":
+        raise
 from dataclasses import dataclass
 from typing import Callable, List, Optional
 import os
@@ -87,7 +91,7 @@ def create_convex_qp() -> TestProblem:
         rho=1.0,
         x_range=(-1, 4),
         y_range=(-3, 3),
-        description="Convex QP: Both methods work, ALM is faster"
+        description="Convex QP: affine equality and quadratic objective"
     )
 
 
@@ -120,7 +124,7 @@ def create_double_well() -> TestProblem:
         rho=10.0,
         x_range=(-2, 2),
         y_range=(-1.5, 1.5),
-        description="Double Well: Standard FAILS, ALM succeeds via convexification"
+        description="Double well with a linear equality"
     )
 
 
