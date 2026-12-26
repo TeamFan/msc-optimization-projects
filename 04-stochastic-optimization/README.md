@@ -1,8 +1,8 @@
 # Stochastic optimization for multinomial logistic regression
 
-[Course paper](report/stochastic_opt_report.pdf) · [Training curves](results/curves.csv) · [Official test results](results/paired_mnist.csv)
+[Report](report/stochastic_opt_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/04-stochastic-optimization/report/stochastic_opt_report.pdf) · [LaTeX](report/stochastic_opt_report.tex) · [Training curves](results/curves.csv) · [Paired test results](results/paired_mnist.csv)
 
-A bias-free softmax classifier fits a 784 × 10 coefficient matrix on MNIST.
+A bias-free softmax classifier fits a 784 × 10 coefficient matrix on [MNIST](https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.MNIST.html).
 Each method uses the analytic gradient and incorporates the ridge penalty
 before computing any adaptive moments.
 
@@ -52,8 +52,7 @@ python numpy_training.py
 python paired_mnist.py
 python -m unittest test_mnist
 python curves.py
-cd report
-latexmk -pdf stochastic_opt_report.tex
+latexmk -cd -pdf report/stochastic_opt_report.tex
 ```
 
 `numpy_training.py` compares the recorded trials with a single-precision
