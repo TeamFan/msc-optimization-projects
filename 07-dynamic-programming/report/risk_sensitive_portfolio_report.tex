@@ -22,6 +22,9 @@
 \author{Xiangyu LUO \& Fangdu REN}
 \date{}
 
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \begin{document}
 \maketitle
 \thispagestyle{empty}
@@ -294,6 +297,21 @@ the upper bound and the policy value is $1.82\times10^{-7}$ per month,
 about 0.022 basis points per year in log-growth units. Return support
 remains a separate modelling choice. The small grid gap gives little
 information about the effect of changing the extreme return nodes.
+
+The change in neutral-state exposure has a direct interpretation
+in the log-growth limit. At $\gamma=0$ the transition probabilities
+are independent of the chosen allocation, and the continuation term
+$\sum_y Q_{xy}h(y)$ drops out of the maximization. An interior Kelly
+weight therefore solves
+\[
+ \mathbb E\!\left[\frac{Z-e^r}{e^r+a(Z-e^r)}\,\middle|\,X=x\right]=0.
+\]
+For nonzero $\theta$ the factors $e^{\theta h(y)}$ in the first-order
+condition reweight future states. Their effect on the allocation
+depends on the conditional relation between the return and the next
+regime. Here each destination regime has its own return distribution.
+The weight on a transition into the bear regime therefore changes the
+contribution of low returns to the marginal value of the risky asset.
 
 The additive examples in \texttt{mdp\_average\_reward.py} illustrate
 periodicity and policy evaluation. The portfolio calculation in
