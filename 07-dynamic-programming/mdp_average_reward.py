@@ -8,8 +8,8 @@ Implements Sections 4-5 of the report:
 and runs the three examples of the report:
 
 1. the 3-state / 2-action toy MDP of the appendix (cycle vs. stay);
-2. the three-regime market with a single aggressive action (Section 4.1);
-3. the two-state investment MDP with aggressive / conservative actions (Section 5.1).
+2. the three-regime market with a single aggressive action (Section 4);
+3. the two-state investment MDP with aggressive / conservative actions (Section 5).
 
 Conventions: ``R[s, a]`` is the one-period reward and ``P[s, a, s']`` the
 transition probability.
@@ -111,14 +111,14 @@ def make_small_mdp():
 
 
 def make_three_state_market():
-    """Section 4.1: bull / neutral / bear regimes with a single aggressive action."""
+    """Section 4: bull / neutral / bear regimes with a single aggressive action."""
     R = np.array([[5.0], [2.0], [0.0]])
     P = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.1, 0.3, 0.6]])[:, None, :]
     return R, P
 
 
 def make_two_state_investment():
-    """Section 5.1: states G (good) / B (bad), actions A (aggressive) / C (conservative).
+    """Section 5: states G (good) / B (bad), actions A (aggressive) / C (conservative).
 
     Rewards and the transitions under A are those of the report. The
     transitions under C are taken from the transition diagram of the report's
@@ -185,7 +185,7 @@ def main() -> None:
     pi = policy_iteration(R, P)
     print(f"PI : rho = {pi['rho']:.6f}, h = {pi['h']}, policy = {pi['policy']}")
 
-    print("\n=== Section 4.1: three-regime market, single aggressive action ===")
+    print("\n=== Section 4: three-regime market, single aggressive action ===")
     R, P = make_three_state_market()
     res = relative_value_iteration(R, P, eps=1e-12)
     P1 = P[:, 0, :]
@@ -195,7 +195,7 @@ def main() -> None:
     print(f"RVI: rho = {res['rho']:.6f}, h = {res['h']} (S0 > S1 > S2), iterations = {res['iters']}")
     print(f"check: stationary distribution {stat}, pi . r = {stat @ R[:, 0]:.6f}")
 
-    print("\n=== Section 5.1: two-state investment MDP ===")
+    print("\n=== Section 5: two-state investment MDP ===")
     R, P = make_two_state_investment()
     pi = policy_iteration(R, P, policy0=[1, 1])
     for step in pi["history"]:

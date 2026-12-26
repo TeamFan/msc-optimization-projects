@@ -36,16 +36,16 @@ python risk_sensitive_portfolio.py    # writes results/risk_sensitive_sweep.{csv
   chain — the span of `h_{k+1} − h_k` stays at 1 — so the script applies the
   aperiodicity transform `P ← τI + (1−τ)P`, which leaves the optimal policy and
   `h` unchanged; RVI and Policy Iteration then agree (`h = (0, −0.5, −0.5)`).
-* **Three-regime market** (Section 4.1): ρ = 2.125 = π·r with stationary
+* **Three-regime market** (Section 4): ρ = 2.125 = π·r with stationary
   distribution π = (0.275, 0.375, 0.35), and `h(S0) > h(S1) > h(S2)`.
-* **Two-state investment MDP** (Section 5.1): Policy Iteration from
+* **Two-state investment MDP** (Section 5): Policy Iteration from
   (C, C) converges in two steps to "aggressive in G, conservative in B"
   with ρ = 3.5 (`results/two_state_mdp.png`); the transitions under the
-  conservative action are G→G 0.9, B→B 0.7 (Section 5.1 of the report).
+  conservative action are G→G 0.9, B→B 0.7 (Section 5 of the report).
 
 ### Risk-sensitive portfolio
 
-* Regimes {bull, neutral, bear} with the transition matrix of Section 4.1,
+* Regimes {bull, neutral, bear} with the transition matrix of Section 4,
   monthly risk-free log-rate 0.2 %, log-normal risky returns depending on the
   next regime (discretised with 9-point Gauss–Hermite quadrature), allocation
   grid `a ∈ [0, 1.5]`.
@@ -55,7 +55,11 @@ python risk_sensitive_portfolio.py    # writes results/risk_sensitive_sweep.{csv
 * Every optimal policy is verified independently: its growth rate is
   recomputed from the Perron–Frobenius eigenvalue of the twisted kernel
   `K(x,y) = Q(x,y) E[G(a(x),Z)^θ | y]`, and the risk-neutral rate is checked by
-  a 200 000-step Monte Carlo simulation.
+  a 200 000-step simulation on the same nine-point support. Maximizing
+  the Bellman operator over the continuous interval bounds the monthly
+  loss from the grid by 1.82 × 10⁻⁷ across the 13 parameter values.
+  Use `python risk_sensitive_portfolio.py --no-plot` for the numerical
+  sweep with NumPy alone.
 
 | γ | −4 | −1 | 0 | 1 | 4 | 16 |
 |---|---|---|---|---|---|---|
