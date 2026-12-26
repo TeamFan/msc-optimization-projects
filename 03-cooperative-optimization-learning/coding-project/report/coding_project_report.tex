@@ -2,7 +2,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[margin=1.7cm]{geometry}
+\usepackage[hmargin=18mm,vmargin=18mm]{geometry}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,mathtools}
@@ -43,6 +43,9 @@
   detect-all = true
 }
 
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \begin{document}
 \begin{center}
 {\Large\bfseries Cooperative Kernel Regression\par}
@@ -398,12 +401,27 @@ of noise, so the terminal distance also reflects incomplete convergence.
 \FloatBarrier
 \input{label_privacy}
 
+\paragraph{Dependence on the budget.}
+For a positive privacy budget $\varepsilon$, every feasible scale
+vector for the unit budget maps to a feasible one by division by
+$\varepsilon$. Multiplication gives the inverse map. This bijection
+preserves the minimizer of the variance up to the common factor.
+If $b$ denotes the norm of the deterministic error and $R(1)$ the
+unit-budget root mean squared error, the resulting curve is
+\[
+ R(\varepsilon)^2=b^2+\frac{R(1)^2-b^2}{\varepsilon^2}.
+\]
+The same formula holds for the one-time and trusted-server releases
+with $b=0$ because the noiseless solve returns the pooled minimizer.
+The large difference between the protocols at a unit budget thus
+persists under a common tightening of the budget.
+
 \paragraph{Implications.}
 Each comparison controls a different resource. Scaling improves tracking
 after curvature information has been shared. Control variates reduce
 variation across client selections at a fixed number of local steps.
-For private labels, limiting repeated access to the responses gives
-a much larger accuracy gain than redistributing noise across broadcasts.
+For private labels, a single release avoids the cumulative sensitivity of repeated
+broadcasts. Its suitability depends on who is permitted to see the labels.
 The privacy bound uses the Laplace likelihood argument of Dwork and
 Roth, \href{https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf}{\emph{The Algorithmic Foundations of Differential Privacy}},
 \S\,3.3.
