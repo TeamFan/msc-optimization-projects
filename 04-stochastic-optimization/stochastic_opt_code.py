@@ -18,6 +18,7 @@ from datetime import datetime
 # CONFIGURATION
 
 RANDOM_SEED = 42
+FINAL_PATIENCE = 11
 
 def set_seed(seed=RANDOM_SEED):
     """Set random seed for reproducibility across all libraries."""
@@ -165,12 +166,12 @@ def evaluate(model, val_loader, device):
         for inputs, labels in val_loader:
             inputs, labels = inputs.to(device), labels.to(device)
             outputs = model(inputs)
-            val_loss += criterion(outputs, labels).item()
+            val_loss += criterion(outputs, labels).item() * labels.size(0)
             _, predicted = torch.max(outputs.data, 1)
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
             
-    return val_loss / len(val_loader), 100 * correct / total
+    return val_loss / total, 100 * correct / total
 
 
 def train_one_epoch(model, train_loader, optimizer, device, alpha=0.0):
@@ -203,13 +204,13 @@ def train_one_epoch(model, train_loader, optimizer, device, alpha=0.0):
         
         optimizer.step()
 
-        running_ce_loss += ce_loss.item()
+        running_ce_loss += ce_loss.item() * batch_size
         _, predicted = torch.max(outputs.data, 1)
         total += batch_size
         correct += (predicted == labels).sum().item()
     
     # Compute losses
-    avg_ce_loss = running_ce_loss / len(train_loader)
+    avg_ce_loss = running_ce_loss / total
     reg_term = (alpha / 2) * (model.linear.weight.norm() ** 2).item()
     obj_loss = avg_ce_loss + reg_term
     
@@ -240,7 +241,7 @@ def train_and_validate(optimizer_class, lr, alpha, train_loader, val_loader,
     
     best_model_state = None
     patience_counter = 0
-    prev_obj_loss = float('inf')
+    prev_obj_loss = None
     cumulative_time = 0.0
 
     for epoch in range(epochs):
@@ -273,7 +274,7 @@ def train_and_validate(optimizer_class, lr, alpha, train_loader, val_loader,
               f"Train: {t_acc:.2f}% Val: {v_acc:.2f}% | ‖∇‖: {grad_norm:.6f}")
         
         # Track best validation
-        if v_acc > history['best_val_acc']:
+        if epoch == 0 or v_acc > history['best_val_acc']:
             history['best_val_acc'] = v_acc
             history['best_epoch'] = epoch + 1
             history['best_train_loss'] = obj_loss
@@ -282,7 +283,8 @@ def train_and_validate(optimizer_class, lr, alpha, train_loader, val_loader,
         # Stopping criteria
         if mode == 'tuning':
             # For tuning (inner loop): stop based on TRAINING OBJECTIVE convergence
-            rel_change = abs(prev_obj_loss - obj_loss) / (abs(prev_obj_loss) + 1e-10)
+            rel_change = (float("inf") if prev_obj_loss is None else
+                          abs(prev_obj_loss - obj_loss) / (abs(prev_obj_loss) + 1e-10))
             converging = (rel_change < conv_tol) or (grad_norm < 0.01)
             if converging:
                 patience_counter += 1
@@ -295,14 +297,10 @@ def train_and_validate(optimizer_class, lr, alpha, train_loader, val_loader,
             prev_obj_loss = obj_loss
         else:
             # For final: stop when validation stops improving
-            if v_acc <= history['best_val_acc'] and epoch > history['best_epoch']:
-                patience_counter += 1
-                if patience_counter >= 10:
-                    history['convergence_reason'] = 'Validation early stopping (patience=10)'
-                    print(f"Early stopping at Epoch {epoch+1}")
-                    break
-            else:
-                patience_counter = 0
+            if epoch + 1 - history['best_epoch'] >= FINAL_PATIENCE:
+                history['convergence_reason'] = f'Validation early stopping (patience={FINAL_PATIENCE})'
+                print(f"Early stopping at Epoch {epoch+1}")
+                break
     
     if history['convergence_reason'] is None:
         history['convergence_reason'] = f'Max epochs ({epochs}) reached'
@@ -572,8 +570,8 @@ def save_plots(results, output_dir='results'):
                     markersize=4, markevery=max(1, len(epochs)//10))
     ax.axhline(y=0, color='black', linestyle=':', linewidth=1.0, alpha=0.5)
     ax.set_xlabel('Epoch')
-    ax.set_ylabel('Gap (%)')
-    ax.set_title('Generalization Gap (Train - Val)')
+    ax.set_ylabel('Difference (percentage points)')
+    ax.set_title('Online training minus validation accuracy')
     ax.legend(loc='best', framealpha=1.0)
     ax.grid(True)
     plt.tight_layout()
@@ -591,8 +589,8 @@ def save_plots(results, output_dir='results'):
                     marker=MARKERS.get(name, 'o'),
                     markersize=4, markevery=max(1, len(epochs)//10))
     ax.set_xlabel('Epoch')
-    ax.set_ylabel(r'$\|\nabla F_\alpha\|$')
-    ax.set_title('Gradient Norm (Convergence Indicator)')
+    ax.set_ylabel('Last batch data-gradient norm')
+    ax.set_title('Gradient norm before the last update')
     ax.set_yscale('log')
     ax.legend(loc='best', framealpha=1.0)
     ax.grid(True)
@@ -633,8 +631,8 @@ def save_results(best_params, tuning_history, final_results, output_dir='results
         'timestamp': timestamp,
         'random_seed': RANDOM_SEED,
         'convergence_criteria': {
-            'tuning': 'Relative objective change < conv_tol (1e-4 coarse / 1e-5 fine) for 3 epochs or grad_norm < 0.01',
-            'final': 'Validation early stopping (patience=10)'
+            'tuning': '3 consecutive epochs satisfying either relative change < 1e-4 (coarse) or 1e-5 (fine), or last-batch data gradient norm < 0.01',
+            'final': f'Validation early stopping (patience={FINAL_PATIENCE})'
         },
         'summary': {}
     }
@@ -647,10 +645,10 @@ def save_results(best_params, tuning_history, final_results, output_dir='results
             'best_epoch': data['best_epoch'],
             'best_val_acc': data['best_val_acc'],
             'best_train_loss': data['best_train_loss'],
-            'final_train_acc': data['train_accs'][-1] if data['train_accs'] else None,
+            'last_epoch_online_train_acc': data['train_accs'][-1] if data['train_accs'] else None,
             'final_val_acc': data['final_val_acc'],
-            'final_ce_loss': data['ce_losses'][-1] if data['ce_losses'] else None,
-            'final_obj_loss': data['obj_losses'][-1] if data['obj_losses'] else None,
+            'last_epoch_online_ce_loss': data['ce_losses'][-1] if data['ce_losses'] else None,
+            'last_epoch_online_obj_loss': data['obj_losses'][-1] if data['obj_losses'] else None,
             'total_time': data['total_times'][-1] if data['total_times'] else None,
             'epochs_trained': len(data['ce_losses']),
             'convergence_reason': data['convergence_reason']

@@ -411,7 +411,7 @@
     "best_epoch": 38,
     "best_val_acc": 91.69166666666666,
     "best_train_loss": 0.2461543978104989,
-    "convergence_reason": "Validation early stopping (patience=10)",
+    "convergence_reason": "Validation early stopping (patience=11)",
     "final_val_acc": 91.69166666666666,
     "lr": 0.31622776601683794,
     "alpha": 0.0
@@ -676,7 +676,7 @@
     "best_epoch": 19,
     "best_val_acc": 91.99166666666666,
     "best_train_loss": 0.24392870559295018,
-    "convergence_reason": "Validation early stopping (patience=10)",
+    "convergence_reason": "Validation early stopping (patience=11)",
     "final_val_acc": 91.99166666666666,
     "lr": 0.001,
     "alpha": 0.0
@@ -949,7 +949,7 @@
     "best_epoch": 20,
     "best_val_acc": 92.075,
     "best_train_loss": 0.23508398400743802,
-    "convergence_reason": "Validation early stopping (patience=10)",
+    "convergence_reason": "Validation early stopping (patience=11)",
     "final_val_acc": 92.075,
     "lr": 0.1,
     "alpha": 0.0
