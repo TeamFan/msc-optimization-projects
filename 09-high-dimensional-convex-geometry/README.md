@@ -1,29 +1,35 @@
-# PGMO Course — Isoperimetry and Convex Geometry in High Dimensions
+# Isoperimetry and high-dimensional convex geometry
 
-Report on the PGMO / M2 Optimization mini-course on high-dimensional convex
-geometry: isotropic position, the thin-shell problem, Bourgain's slicing
-problem and the KLS conjecture; concentration on the sphere, log-concave
-measures, the Bochner / H⁻¹ framework, and the stochastic-localization and
-transport ideas behind the recent bound `Var(|X|²) ≤ C n` for isotropic
-log-concave vectors.
+[Report](report/pgmo_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/09-high-dimensional-convex-geometry/report/pgmo_report.pdf) · [LaTeX](report/pgmo_report.tex) · [Simulation](thin_shell_demo.py)
 
-* [`report/pgmo_report.pdf`](report/pgmo_report.pdf) — the report (LaTeX source alongside).
-* `thin_shell_demo.py` — numerical illustration of the main statements.
+How tightly does the length of an isotropic random vector concentrate
+around √n? The PGMO course report connects the thin-shell problem to
+Bourgain's slicing problem and the KLS conjecture. It discusses the
+bound Var(‖X‖²) ≤ Cn for isotropic log-concave vectors in
+[Klartag and Lehec, *Thin-shell bounds via parallel coupling*](https://arxiv.org/abs/2507.15495).
+
+## Numerical illustration
+
+The simulation compares three uniform distributions on convex bodies
+and a mixture of two Gaussians with different scales. All four examples
+have identity covariance. The entries estimate Var(‖X‖²)/n.
+
+| Distribution | n = 10 | n = 100 | n = 1,000 |
+| --- | ---: | ---: | ---: |
+| Cube | 0.79 | 0.80 | 0.80 |
+| Ball | 0.29 | 0.039 | 0.004 |
+| Simplex | 2.7 | 3.8 | 3.9 |
+| Gaussian mixture | 8.6 | 60 | 563 |
+
+The exact ratio for the cube is 0.8 and the simplex ratio tends to 4.
+For the mixture, the difference between the component radii makes
+Var(‖X‖²) grow quadratically with dimension. The [figure](results/thin_shell.png)
+compares radial fluctuations and one-dimensional projections.
+
+The following commands draw the figure and compile the report from
+the course directory.
 
 ```bash
-python thin_shell_demo.py    # ~1 s, writes results/thin_shell.png
+python thin_shell_demo.py
+latexmk -cd -pdf report/pgmo_report.tex
 ```
-
-| `Var(|X|²)/n` | n = 10 | 100 | 1000 |
-|---|---|---|---|
-| isotropic cube | 0.79 | 0.80 | 0.80 |
-| isotropic ball | 0.29 | 0.039 | 0.004 |
-| isotropic simplex | 2.7 | 3.8 | 3.9 |
-| two-Gaussian mixture (isotropic, not log-concave) | 8.6 | 60 | 563 |
-
-For the three convex bodies `Var(|X|²)/n` stays bounded (cube: `E X₁⁴ − 1 =
-0.8`; simplex: → 4), so `|X|` lives in a shell of width O(1) around `√n` and
-random one-dimensional marginals are close to N(0, 1). The isotropic mixture of
-two Gaussians with different radii violates thin shell (`Var(|X|²) ~ n²`) and
-its marginals are visibly non-Gaussian — the example used in the report to
-show that isotropy alone is not enough.
