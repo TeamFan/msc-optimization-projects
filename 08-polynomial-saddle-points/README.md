@@ -1,42 +1,32 @@
-# Algebra and Geometry in Optimization — Saddle Points of Polynomials
+# Saddle points of polynomials
 
-Paper study for the *Algebra and Geometry in Optimization* course: report on *The Saddle Point Problem of Polynomials* (J. Nie, Z. Yang and
-G. Zhou), plus a small implementation of the method.
+[Course review](report/saddle_point_report.pdf) · [Download PDF](https://github.com/TeamFan/msc-optimization-projects/raw/refs/heads/main/08-polynomial-saddle-points/report/saddle_point_report.pdf) · [LaTeX](report/saddle_point_report.tex) · [Numerical examples](results/saddle_point_run.txt)
 
-Given a polynomial `F(x, y)` and semialgebraic sets `X`, `Y`, find
-`(x*, y*)` with `F(x*, y) ≤ F(x*, y*) ≤ F(x, y*)` for all `x ∈ X`, `y ∈ Y`, or
-certify that no saddle point exists.
+The report studies [Nie, Yang and Zhou, *The Saddle Point Problem of
+Polynomials*](https://arxiv.org/abs/1809.01218). The minimizing player
+chooses x and the maximizing player chooses y. A saddle pair must pass
+both one-sided global optimality tests.
 
-## Implementation
-
-| File | Content |
-|---|---|
-| `polyopt.py` | Lasserre moment relaxations (moment / localizing matrices as sparse linear maps, solved with Clarabel), flat-truncation test and Henrion–Lasserre extraction of minimizers |
-| `saddle_point.py` | The saddle-point algorithm: KKT system with polynomial multiplier maps (simplex and interval constraints), lower-level verification, exclusion cuts, and three examples |
-
-The algorithm alternates
-
-1. **upper level** — minimise `F` (plus a small generic linear tie-breaker)
-   over the KKT points of both one-sided problems and the current cuts;
-   infeasibility of the relaxation certifies that no saddle point exists;
-2. **lower level** — compute `θ₁(y*) = min_x F(x, y*)` and
-   `θ₂(x*) = max_y F(x*, y)`; the candidate is a saddle point iff
-   `θ₁ = F(x*, y*) = θ₂` (saddle gap `θ₂ − θ₁ = 0`);
-3. **exclusion** — a minimiser `u` (maximiser `v`) of a failed lower-level
-   problem yields the cut `F(u, y) − F(x, y) ≥ 0` (`F(x, y) − F(x, v) ≥ 0`),
-   which every saddle point satisfies.
-
-```bash
-python saddle_point.py     # ~15 s; output in results/saddle_point_run.txt
-```
+The [candidate search](saddle_point.py) imposes both sets of stationarity
+conditions and then solves the two one-sided problems. A better response
+gives a polynomial inequality that excludes the candidate while retaining
+every saddle pair. The [relaxation code](polyopt.py) builds moment and
+localizing matrices, tests flat truncation and extracts candidate points.
 
 | Example | Result |
-|---|---|
-| 6.1(i): `X = Y = Δ₃`, `F = x₁x₂ + x₂x₃ + x₃y₁ + x₁y₃ + y₁y₂ + y₂y₃` | saddle point `x* = (0, 1, 0)`, `y* = (½, ½, 0)`, value ¼, found in one round (every `y` with `y₂ = ½` is a saddle partner of `x*`, including `(¼, ½, ¼)`) |
-| `F = xy + x² − y²` on `[−1, 1]²` | saddle point `(0, 0)` |
-| `F = (x − y)²` on `[−1, 1]²` | no saddle point (`min max = 1 > 0 = max min`): two exclusion cuts make the upper level infeasible |
+| --- | --- |
+| Example 6.1(i) on two simplices | Value ¼ at x = (0, 1, 0). Every feasible y with second coordinate ½ is a saddle partner for this x. |
+| xy + x² − y² on [−1, 1]² | Saddle at (0, 0) with value zero. |
+| (x − y)² on [−1, 1]² | The min–max is 1 and the max–min is 0, so no saddle exists. The numerical search uses two cuts. |
 
-Multiplier maps used: on the simplex `λ₀ = xᵀ∇ₓF`, `λᵢ = ∂F/∂xᵢ − xᵀ∇ₓF`;
-on `[−1, 1] = {1 − x² ≥ 0}`, `λ = −x F'(x)/2`.
+## Reproduction
 
-The report is in `report/` (LaTeX source and PDF).
+From the course directory, run the following with the
+[shared dependencies](../requirements.txt). The solver prints candidates
+and one-sided bounds to standard output. It uses Clarabel with SCS as
+a fallback. The report gives the analytic checks for the three examples.
+
+```bash
+python saddle_point.py
+latexmk -cd -pdf report/saddle_point_report.tex
+```
