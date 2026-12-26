@@ -21,15 +21,15 @@
 \begin{document}
 \maketitle
 
-\section{Introduction}
+\section{Radial concentration in isotropic position}
 
 High-dimensional convex geometry studies how volume and probability distribute on convex bodies after the correct normalization. For uniform measures on convex sets, and more generally for isotropic log-concave measures on $\mathbb{R}^n$, many quantities that look unstable in low dimension become sharply regular in high dimension: mass concentrates, many one-dimensional marginals are close to Gaussian, and central sections obey strong comparison principles. A natural way to organize this subject is through three closely related questions: the thin-shell problem, Bourgain's slicing problem, and the Kannan--Lov\'asz--Simonovits (KLS) conjecture.
 
 These questions are important because they connect geometric information, probabilistic behavior, and analytic inequalities. The thin-shell problem asks for quantitative radial concentration, the slicing problem asks how much mass must remain visible in codimension one, and KLS asks for a full dimension-free Poincar\'e or isoperimetric theory for isotropic log-concave measures. The modern picture combines concentration of measure, log-concavity, Bochner identities, negative Sobolev norms, optimal transport, and stochastic localization. It also points toward broader applications in high-dimensional probability and quantitative functional inequalities.
 
-\section{Background and Main Problems}
 
-\subsection{Geometric Models and Isotropic Position}
+
+\paragraph{Isotropic position.}
 
 The cube, the Euclidean ball, and the sphere already display the main geometric scale of the subject. In dimension $n$, the relevant length is typically $\sqrt{n}$ rather than a fixed Euclidean size. In the cube $[-1/2,1/2]^n$, the distance between two independent random points is concentrated around a multiple of $\sqrt{n}$. For the Euclidean ball and sphere, the same scale appears after the natural normalization. These examples suggest a general principle: in high dimension, mass is often concentrated in thin regions, and geometric quantities become predictable once the right normalization is chosen.
 
@@ -73,11 +73,12 @@ The Kannan--Lov\'asz--Simonovits conjecture \cite{KLS95} is stronger than both. 
 \[
 \mathrm{Var}(f(X))\leq C\,\mathbb{E}|\nabla f(X)|^2
 \]
-for every sufficiently regular observable $f$ under an isotropic log-concave law. This is not a bound for one special function such as $|x|^2$; it is a dimension-free spectral or isoperimetric statement for all observables. The recent thin-shell bound establishes this inequality only for the particular choice $f(x)=|x|^2$, so KLS remains the natural open endpoint of the theory.
+for every sufficiently regular observable $f$ under an isotropic log-concave law. Taking $f(x)=|x|^2$ gives $\mathbb E|\nabla f(X)|^2=4n$,
+so the Poincaré inequality immediately implies a thin-shell estimate. The reverse direction would require control of a much wider class of observables.
 
 \section{Main Methods and Main Theorem}
 
-\subsection{Concentration and the Thin-Shell Theorem}
+\paragraph{From radii to marginals.}
 
 The first step is to understand why Gaussian behavior appears so often in high dimension. On the sphere, Lipschitz functions are strongly concentrated around a central value, with fluctuations of size roughly $1/\sqrt{n}$. This means that regular observables on high-dimensional spheres are nearly constant, and it explains why typical projections and sections often behave as if a Gaussian law were present in the background.
 
@@ -87,7 +88,10 @@ The thin-shell theorem, i.e.\ the central limit theorem for convex sets \cite{AB
 \]
 then for most directions $\theta\in S^{n-1}$ the marginal $\langle X,\theta\rangle$ is close to the standard Gaussian law. The theorem separates two tasks that should be distinguished: first establish radial concentration, and then deduce Gaussian marginals from that concentration. The second step is geometric and probabilistic; the first requires deeper structure.
 
-Examples clarify the content of this theorem. Independent coordinates with bounded fourth moments satisfy the thin-shell assumption, so the result is consistent with the classical central limit phenomenon. A regular simplex is far less symmetric than the cube or the ball and its vertices lie on a sphere, but the uniform measure on the solid simplex in isotropic position still satisfies a thin-shell bound and has approximately Gaussian marginals in most directions (see the simulation below). By contrast, a mixture of two spheres of very different radii is isotropic but not thin-shell, and its marginals are far from Gaussian. The message is that isotropicity alone is not enough: what matters is the radial organization of the mass.
+For independent centered coordinates of variance one, a uniform fourth
+moment bound gives $\mathrm{Var}(|X|^2)=\sum_i(\mathbb E X_i^4-1)=O(n)$.
+The simplex provides a dependent example, and the two-scale mixture below
+shows how a random scale shared by all coordinates can prevent concentration.
 
 \subsection{Log-Concavity and the Bochner Framework}
 
@@ -107,7 +111,7 @@ This operator is symmetric in $L^2(\mu)$, and the Hessian $\nabla^2\psi$ plays t
 \]
 Since $\psi$ is convex, the first term on the right is nonnegative, so convexity produces direct analytic control.
 
-This viewpoint is then dualized through the negative Sobolev norm $H^{-1}(\mu)$. For a mean-zero function $f$, the norm $\|f\|_{H^{-1}(\mu)}$ measures how large $\int f u\,d\mu$ can be when the Dirichlet energy of $u$ is bounded. The resulting inequality
+This viewpoint is then dualized through the negative Sobolev norm $H^{-1}(\mu)$. For a mean-zero function $f$, the norm $\|f\|_{H^{-1}(\mu)}$ measures how large $\int f u\,d\mu$ can be when the Dirichlet energy of $u$ is bounded. For smooth test functions with $\int\partial_i f\,d\mu=0$ for every $i$, the resulting inequality
 \[
 \mathrm{Var}_{\mu}(f)\leq \sum_{i=1}^n \|\partial_i f\|_{H^{-1}(\mu)}^2
 \]
@@ -123,19 +127,19 @@ Consequently,
 \[
 \mathbb{E}(|X|-\sqrt{n})^2\leq C.
 \]
-This is the sharp thin-shell bound up to the value of the universal constant. It is not only a radial statement: through the implication from thin shell to slicing \cite{EK11}, it gives a new proof of Bourgain's slicing theorem, which had been established shortly before by Klartag and Lehec using Guan's bound \cite{Gua24,KL24}.
+This is the sharp thin-shell bound up to the value of the universal constant. Through the implication from thin shell to slicing \cite{EK11}, it gives a new proof of Bourgain's slicing theorem, which had been established shortly before by Klartag and Lehec using Guan's bound \cite{Gua24,KL24}.
 
-The proof does not estimate $\mathrm{Var}(|X|^2)$ directly. Instead, it reduces the problem to an $H^{-1}$ estimate for coordinate functions, namely
+The proof reduces the problem to an $H^{-1}$ estimate for coordinate functions, namely
 \[
 \sum_{i=1}^n \|x_i\|_{H^{-1}(\mu)}^2\leq Cn
 \]
-for every isotropic log-concave probability measure $\mu$. At this point, the transport interpretation of $H^{-1}(\mu)$ becomes essential:
+for every isotropic log-concave probability measure $\mu$. For a bounded, centered perturbation $f$, the transport estimate takes the form
 \[
 \|f\|_{H^{-1}(\mu)}
 \leq \liminf_{\varepsilon\to 0^+}
 \frac{W_2\bigl(\mu,(1+\varepsilon f)\mu\bigr)}{\varepsilon}.
 \]
-This reformulates a variance estimate as a problem about the cost of infinitesimal deformations of the measure.
+Here the perturbed density is nonnegative for small $\varepsilon$. To use coordinate functions directly one can first restrict to bounded support and then approximate. For $f(x)=|x|^2$ the centered-gradient condition follows from $\mathbb E X=0$, so the sum of squared coordinate norms enters with a factor of four.
 
 The next ingredient is a family of localized Gaussian tilts,
 \[
@@ -151,7 +155,7 @@ The last step is a Brownian or pathwise coupling of these tilts, in the spirit o
 \[
 \theta_t=\theta_0+w_t+\int_0^t a_s(\theta_s)\,ds,
 \]
-with Brownian driving path $w_t$ in the main application. Along this evolution, the covariance matrices $A_t$ satisfy structural bounds such as $A_t\leq t^{-1}I$. The decisive issue is not whether a single eigenvalue can become large, but whether many eigenvalues can be simultaneously large. Quantitative eigenvalue control, combined with estimates on the derivative flow, closes the $H^{-1}$ bound and therefore the thin-shell estimate.
+with Brownian driving path $w_t$ in the main application. Along this evolution, the covariance matrices $A_t$ satisfy structural bounds such as $A_t\leq t^{-1}I$. The argument controls how many eigenvalues can be large simultaneously. Quantitative eigenvalue control, combined with estimates on the derivative flow, closes the $H^{-1}$ bound and therefore the thin-shell estimate.
 
 \begin{center}
 \begin{tikzpicture}[
@@ -169,21 +173,24 @@ arrow/.style={-{Latex[length=2.2mm]}, thick}
 \node[box, below=of bochner] (tilts) {tilts and\\Brownian coupling};
 \node[box, below=of gaussian] (shell) {sharp\\thin-shell bound};
 \node[box, below=of shell] (slicing) {slicing theorem};
-\node[align=center, font=\small, below=0.15cm of tilts] (kls) {KLS remains open};
+\node[align=center, font=\small, below=0.15cm of tilts] (kls) {KLS: general observables};
 
 \draw[arrow] (examples) -- (concentration);
 \draw[arrow] (concentration) -- (gaussian);
 \draw[arrow] (logconc) -- (bochner);
 \draw[arrow] (bochner) -- (tilts);
 \draw[arrow] (tilts) -- (shell);
-\draw[arrow] (gaussian) -- (shell);
+\draw[arrow] (shell) -- (gaussian);
 \draw[arrow] (shell) -- (slicing);
 \end{tikzpicture}
 \end{center}
 
-This scheme summarizes the global logic. Geometric concentration explains why thin shells matter and why they imply Gaussian marginals, while log-concavity, Bochner estimates, transport, and Brownian coupling supply the mechanism behind the sharp shell bound. Slicing follows as a consequence, and KLS remains the broader unresolved direction.
+The two arrows from the shell bound have distinct meanings. The bound
+controls relative radial fluctuations, which enter the marginal central
+limit theorem. The slicing implication uses a uniform estimate over
+isotropic log-concave laws \cite{EK11}.
 
-\subsection{A Numerical Illustration}
+\section{Finite-dimensional checks}
 
 The thin-shell statement can be observed directly by simulation (script \texttt{thin\_shell\_demo.py}). We sample uniformly from three convex bodies put in isotropic position --- the cube $[-\sqrt3,\sqrt3]^n$, the ball of radius $\sqrt{n+2}$, and the regular simplex --- and from an isotropic but non-log-concave measure, the equal mixture of $N(0,s_1^2I_n)$ and $N(0,s_2^2I_n)$ with $s_1^2=0.25$ and $s_2^2=1.75$. With $20\,000$ samples (5\,000 for $n=1000$), the normalized fluctuation $\mathrm{Var}(|X|^2)/n$ is
 
@@ -200,7 +207,27 @@ Gaussian mixture & 8.6 & 20.0 & 59.7 & 171.7 & 563.2\\
 \end{tabular}
 \end{center}
 
-For the three convex bodies the ratio stays bounded, in agreement with $\mathrm{Var}(|X|^2)\le Cn$: for the cube it equals $\mathbb E X_1^4-1=0.8$ exactly, for the ball it even decays like $4/n$, and for the simplex it tends to $4$, the value predicted by its representation through normalized exponential variables. For the mixture it grows linearly in $n$, i.e.\ $\mathrm{Var}(|X|^2)\asymp n^2$, because $|X|/\sqrt n$ concentrates around two different radii. Figure~\ref{fig:thin-shell} also shows a random one-dimensional marginal in dimension $1000$: it is indistinguishable from $N(0,1)$ for the three bodies and visibly non-Gaussian for the mixture, which is the dichotomy described by the thin-shell theorem.
+The four population curves can be computed exactly. Write
+$D_n=\mathrm{Var}(|X|^2)/n$. Independence on the cube gives
+$D_n=9/5-1=4/5$. On the ball, $|X|=\sqrt{n+2}\,U^{1/n}$ with $U$
+uniform on $[0,1]$, giving $D_n=4/(n+4)$.
+
+For the simplex put $m=n+1$ and let $P$ be uniform on the probability
+simplex in $\mathbb R^m$. In the centered hyperplane,
+$|X|^2=m(m+1)(\sum_i P_i^2-1/m)$. The Dirichlet moment formula gives
+\[
+ \mathbb E\sum_i P_i^2=\frac{2}{m+1},\qquad
+ \mathbb E\left(\sum_iP_i^2\right)^2=
+ \frac{24+4(m-1)}{(m+1)(m+2)(m+3)} .
+\]
+Subtracting the squared mean and scaling yields
+$D_n=4m^2/[(m+2)(m+3)]$, which tends to four. For the mixture write
+$X=SG$ with $G$ standard Gaussian independent of $S$.
+Conditional variance gives
+$D_n=2\mathbb E S^4+n\mathrm{Var}(S^2)=25/8+9n/16$.
+Every marginal of this rotation-invariant law has the same two-scale
+mixture distribution. Figure~\ref{fig:thin-shell} shows one sampled
+direction for each example.
 
 \begin{figure}[h]
 \centering
@@ -209,11 +236,11 @@ For the three convex bodies the ratio stays bounded, in agreement with $\mathrm{
 \label{fig:thin-shell}
 \end{figure}
 
-\section{Main Results}
-
-The principal result is the sharp thin-shell bound for isotropic log-concave measures. It shows that the mass is confined to a shell of bounded width around the radius $\sqrt{n}$, uniformly in the dimension. Beyond radial concentration, this yields an affirmative solution to Bourgain's slicing problem through known geometric implications.
-
-Another important conclusion is methodological. The proof combines geometric concentration, the stability theory of log-concavity, Bochner-type curvature estimates, negative Sobolev norms, transport inequalities, and stochastic localization. The result is therefore valuable not only as a theorem, but also as a synthesis of several modern methods in high-dimensional convex geometry.
+The ball and simplex both satisfy a dimension-free shell bound, yet
+their normalized fluctuations have different limits. The mixture retains
+unit variance in every direction while its radial variance ratio grows
+linearly. The shared scale explains why isotropic normalization alone
+cannot control the width of the shell.
 
 \begin{thebibliography}{KLS95}\small
 \bibitem[ABP03]{ABP03} M.~Anttila, K.~Ball, I.~Perissinaki. The central limit problem for convex bodies. \emph{Trans. Amer. Math. Soc.} 355 (2003), 4723--4735.
