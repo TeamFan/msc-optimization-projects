@@ -1,8 +1,7 @@
 # Master's course projects in optimization
 
 The ten reports below cover nine courses. Each course link opens the code,
-data notes and commands for that project. The [BibTeX entries](CITATION.bib)
-list the authors of each report in the order shown on its first page.
+data notes and commands for that project.
 
 | Course | Topic | Report |
 | --- | --- | --- |
