@@ -293,7 +293,7 @@ def part1_grad(x_i: np.ndarray, h_i: np.ndarray, b_i: np.ndarray) -> np.ndarray:
     return h_i @ x_i - b_i
 
 
-#Run decentralized gradient descent and track mean optimality gap.
+#Run decentralized gradient descent and track the mean coefficient distance.
 def run_dgd(
     h_list: List[np.ndarray],
     b_list: List[np.ndarray],
@@ -398,7 +398,7 @@ def run_dual_decomposition(
 
     return {"gaps": gaps, "x_final": x}
 
-#Run peer-to-peer ADMM and track mean optimality gap.
+#Run peer-to-peer ADMM and track the mean coefficient distance.
 def run_admm(
     h_list: List[np.ndarray],
     b_list: List[np.ndarray],
@@ -1100,8 +1100,8 @@ def main() -> None:
         for idx, algo_name in enumerate(["DGD", "GT", "DualDecomposition", "ADMM_beta1"]):
             plot_loglog_curve(ax, x_axis, algo_results[algo_name]["gaps"], algo_name, idx, floor=1e-12)
         plt.xlabel("Iterations")
-        plt.ylabel(r"Mean optimality gap $||\alpha_i^k-\alpha^*||$")
-        plt.title("Part I: Convergence on Line Graph (n=100, m=10, N=5)")
+        plt.ylabel(r"Mean coefficient distance")
+        plt.title("Part I: Convergence on a line (n=100, m=10, N=5)")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part1_algorithms_line_loglog.pdf")
@@ -1149,8 +1149,8 @@ def main() -> None:
                 )
             )
         plt.xlabel("Iterations")
-        plt.ylabel(r"Mean optimality gap $||\alpha_i^k-\alpha^*||$")
-        plt.title("Part I: ADMM Penalty Sweep on Line Graph")
+        plt.ylabel(r"Mean coefficient distance")
+        plt.title("Part I: ADMM on a line by penalty value")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part1_admm_beta_sweep.pdf")
@@ -1221,7 +1221,7 @@ def main() -> None:
         axes[1].set_title("GT vs Graph Structure")
         for ax in axes:
             ax.set_xlabel("Iterations")
-            ax.set_ylabel(r"Mean optimality gap")
+            ax.set_ylabel(r"Mean coefficient distance")
             ax.grid(True, which="both", alpha=0.35)
             ax.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part1_graph_structure_comparison.pdf")
@@ -1291,11 +1291,11 @@ def main() -> None:
         ax = plt.gca()
         plot_loglog_curve(ax, it, res_line_dgd["gaps"], "DGD undirected baseline", 0, floor=1e-12)
         plot_loglog_curve(ax, it, res_directed_clean["gaps"], "DGD directed only", 1, floor=1e-12)
-        plot_loglog_curve(ax, it, res_failure["gaps"], "DGD directed + loss + async", 2, floor=1e-12)
+        plot_loglog_curve(ax, it, res_failure["gaps"], "DGD with packet loss and random activation", 2, floor=1e-12)
         plot_loglog_curve(ax, it, res_pushsum["gaps"], "Push-sum (directed)", 3, floor=1e-12)
         plt.xlabel("Iterations")
-        plt.ylabel(r"Mean optimality gap")
-        plt.title("Part I: Failure Modes and Push-sum Recovery")
+        plt.ylabel(r"Mean coefficient distance")
+        plt.title("Communication rules on directed and undirected graphs")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part1_failure_and_pushsum.pdf")
@@ -1454,8 +1454,8 @@ def main() -> None:
                 floor=1e-14,
             )
         plt.xlabel("Iterations")
-        plt.ylabel("Metric (optimality gap or consensus error)")
-        plt.title("Part I Bonus: DGD Scaling with n")
+        plt.ylabel("Mean coefficient distance or consensus error")
+        plt.title("Distributed gradient descent by sample size")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=8, framealpha=0.9)
         p = os.path.join(args.outdir, "part1_bonus_scaling_convergence.pdf")
@@ -1667,7 +1667,7 @@ def main() -> None:
 
             plt.xlabel("Iterations (T*E)")
             plt.ylabel(r"Objective error $F(\alpha_t)-F(\alpha^*)$")
-            plt.title(f"Part II Optional SCAFFOLD: B=20, C={csel}")
+            plt.title(f"Part II SCAFFOLD: B=20, C={csel}")
             plt.grid(True, which="both", alpha=0.35)
             plt.legend(fontsize=8, framealpha=0.9)
             p = os.path.join(args.outdir, f"part2_scaffold_b20_c{csel}.pdf")
@@ -1820,8 +1820,8 @@ def main() -> None:
         for idx, eps in enumerate(eps_list, start=1):
             plot_loglog_curve(ax, it, dp_results[eps]["gaps"], f"DP-DGD eps={eps:g}", idx, floor=1e-12)
         plt.xlabel("Iterations")
-        plt.ylabel(r"Mean optimality gap $||\alpha_i^k-\alpha^*||$")
-        plt.title("Part III: DP-DGD Privacy-Utility Trade-off")
+        plt.ylabel(r"Mean coefficient distance")
+        plt.title("Part III: Noisy DGD (n=100, m=10, a=5)")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part3_dp_dgd_tradeoff.pdf")
@@ -2016,8 +2016,8 @@ def main() -> None:
         for idx, eps in enumerate(eps_list, start=1):
             plot_loglog_curve(ax, it_opt, dp_results_opt[eps]["gaps"], f"DP-DGD eps={eps:g}", idx, floor=1e-12)
         plt.xlabel("Iterations")
-        plt.ylabel(r"Mean optimality gap $||\alpha_i^k-\alpha^*||$")
-        plt.title("Part III Optional: DP-DGD (n=1000, m=33, a=100)")
+        plt.ylabel(r"Mean coefficient distance")
+        plt.title("Part III: Noisy DGD (n=1000, m=33, a=100)")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part3_optional_dp_dgd_tradeoff.pdf")
@@ -2048,8 +2048,8 @@ def main() -> None:
             label="Optional n=1000,m=33,a=100",
         )
         plt.xlabel(r"Privacy parameter $\epsilon$")
-        plt.ylabel("Final optimality gap")
-        plt.title("Part III: Baseline vs Optional Large-Scale DP Setting")
+        plt.ylabel("Final mean coefficient distance")
+        plt.title("Final coefficient distances by noise setting")
         plt.grid(True, which="both", alpha=0.35)
         plt.legend(fontsize=9, framealpha=0.9)
         p = os.path.join(args.outdir, "part3_baseline_vs_optional_final_gap.pdf")
