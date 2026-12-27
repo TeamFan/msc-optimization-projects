@@ -12,12 +12,12 @@
 \begin{document}
 \maketitle
 \section{Minimising total shift duration}
-Two nurses need 848 minutes for twenty patients, including 555 minutes of service. The remaining time depends on the assignment, visit order and departure times. Leaving earlier can add waiting time to an otherwise identical shift.
+Two nurses share twenty home visits. The patients require 555 minutes of care in total. The minimum combined shift duration is 848 minutes, including 291 minutes of travel and two minutes of waiting. To see how visit order and departure times determine this total, we first formulate the assignment problem and then solve it by enumerating route prefixes.
 
 \subsection{A routing model with flexible departures}
 
 Let $P$ denote the patients, $K$ the nurses, $0$ the depot and $r$ its
-return copy. The arcs run from $\{0\}\cup P$ to $P\cup\{r\}$, excluding
+return copy. Let $T_{ij}$ denote travel time in minutes. The arcs run from $\{0\}\cup P$ to $P\cup\{r\}$, excluding
 loops. Set $T_{ir}=T_{i0}$ and $T_{0r}=0$. A direct trip from $0$ to
 $r$ represents an idle nurse. Patient $i$ requires uninterrupted service
 of duration $d_i$ within $[S_i,F_i]$. All shifts must lie in $[L,A]$.
@@ -25,7 +25,7 @@ The binary variable $x^k_{ij}$ selects an arc for nurse $k$. Write
 $x^k(\delta^+(i))$ and $x^k(\delta^-(i))$ for outgoing and incoming
 sums. Each patient has a single service time $s_i$ because assignment
 is exclusive. For each nurse set $s_0^k=u_k$, $s_r^k=v_k$ and $s_i^k=s_i$
-at patient nodes. Taking $d_0=0$ gives the common formulation
+at patient nodes, where $s_i$ is the start of care. Taking $d_0=0$ gives the common formulation
 \begin{align}
  \min\quad &\sum_{k\in K}(v_k-u_k) \\
  x^k(\delta^+(0))&=x^k(\delta^-(r))=1 &&k\in K,\\
@@ -42,7 +42,7 @@ produces depot-to-depot routes. With one nurse, the patient constraints
 force the route to visit every patient.
 
 \paragraph{Bounds for the mixed-integer formulation.}
-For a patient arc take $M_{ij}=\max(0,F_i+T_{ij}-S_j)$.
+For an arc between patients take $M_{ij}=\max(0,F_i+T_{ij}-S_j)$.
 The latest possible finish at the origin and earliest possible start at
 the destination make the inactive constraint redundant. Use $A$ for the
 depot's latest departure and $L$ for the earliest possible return.
@@ -87,11 +87,16 @@ and finishes no later. Applying the recurrence to any common suffix
 preserves this ordering. Keeping one representative of a tie therefore
 preserves the optimum.
 
-For a return trip of length $r=T_{i0}$ the latest departure is
-$u^*=\min\{b,A-r-q\}$. Require $u^*\ge L$ and $e+r\le A$. Since
-$f(u)+r-u=\max\{e-u,q\}+r$ decreases weakly in $u$, the minimum shift
-length is attained at $u^*$. Integer input times yield integer endpoints,
-so this calculation also covers real-valued departures.
+Returning from $i$ takes $T_{ir}$ minutes. A feasible departure must
+satisfy $\max\{e,u+q\}+T_{ir}\le A$. Thus the route is feasible if
+$e+T_{ir}\le A$ and $u^*=\min\{b,A-T_{ir}-q\}\ge L$.
+Its shift duration is
+\[
+  f(u)+T_{ir}-u=\max\{e-u,q\}+T_{ir}.
+\]
+This expression is nonincreasing in $u$, so $u^*$ is optimal. Integer
+input times give integer endpoints, proving that integer minutes suffice
+even when the original model permits real-valued departures.
 
 Let $C(S)$ be the minimum over feasible returns, with $C(\varnothing)=0$
 and $C(S)=+\infty$ for an infeasible set. Every pair of routes partitions
@@ -102,7 +107,7 @@ first route can contain patient 1. The recurrence extends every surviving prefix
 Induction on subset size proves that each feasible order is represented
 or dominated. The number of subsets grows exponentially, making this a
 useful benchmark for small teams.
-Adding a patient increases the integer mask of $S$. Processing masks in increasing order therefore finalises each list before it is used. Once a list has been extended, only its best completed route and departure time are needed. The convention $C(\varnothing)=0$ permits one nurse to serve every patient.
+Represent $S$ by the mask $\sum_{i\in S}2^{i-1}$. Adding a patient increases the mask. Processing masks in increasing order therefore finalises each list before it is used. Once a list has been extended, only its best completed route and departure time are needed. The convention $C(\varnothing)=0$ permits one nurse to serve every patient.
 
 \begin{center}
 \begin{tabular}{@{}p{.89\linewidth}@{}}
