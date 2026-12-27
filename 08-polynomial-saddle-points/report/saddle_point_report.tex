@@ -40,21 +40,27 @@
 The method of Nie, Yang and Zhou (\emph{The Saddle Point Problem of
 Polynomials}, arXiv:1809.01218) uses two global optimization problems
 to decide whether a stationary pair solves the game.
-Let $X \subseteq \R^n$, $Y \subseteq \R^m$, and let $F(x,y)$ be a polynomial. A pair $(x^\ast,y^\ast) \in X \times Y$ is a saddle point if
+Let $X \subseteq \R^n$ and $Y \subseteq \R^m$ be nonempty compact sets,
+as in the examples below, and let $F(x,y)$ be a polynomial.
+A pair $(x^\ast,y^\ast) \in X \times Y$ is a saddle point if
 \[
 F(x^\ast,y) \leq F(x^\ast,y^\ast) \leq F(x,y^\ast)
 \quad
 \text{for all } x \in X,\ y \in Y.
 \]
-This means that $x^\ast$ minimizes $F(\cdot,y^\ast)$ over $X$, while $y^\ast$ maximizes $F(x^\ast,\cdot)$ over $Y$. From the definition one immediately gets
-\[
-\max_{y \in Y}\min_{x \in X} F(x,y) \leq F(x^\ast,y^\ast) \leq \min_{x \in X}\max_{y \in Y} F(x,y),
-\]
-and both inequalities become equalities when a saddle point exists. Saddle points therefore connect pointwise optimality with the global min-max value.
+Write $L(y)=\min_x F(x,y)$ and $U(x)=\max_y F(x,y)$ over the two
+feasible sets. For any pair $L(y)\le F(x,y)\le U(x)$, hence
+$\max_y L(y)\le\min_x U(x)$. At a saddle pair both bounds equal
+$F(x^\ast,y^\ast)$. Conversely, if these two values coincide, every
+minimizer of $U$ and every maximizer of $L$ form a saddle pair.
+The extrema exist by compactness and continuity. This argument also
+shows that the saddle set is a Cartesian product when it is nonempty.
 
-This viewpoint is useful in several settings. In zero-sum games, an equilibrium is characterized by a min-max relation of exactly this kind. In robust optimization, one compares a decision with its worst admissible perturbation. Similar saddle-point formulations also appear in primal-dual models from imaging, inverse problems, and constrained optimization.
-
-Classical results rely on convexity in $x$, concavity in $y$, and compact convex feasible sets. Polynomial problems need not satisfy these hypotheses; saddle points may fail to exist, stationary points need not be global, and direct elimination is expensive. The computational goal is to find a saddle point when one exists and otherwise certify nonexistence.
+Convexity in $x$ and concavity in $y$ would turn suitable first-order
+conditions into global tests on convex feasible sets. For a general
+polynomial, a stationary strategy can lose to a distant alternative.
+The method uses stationarity to restrict the search and the gap
+$U(x)-L(y)$ to test the remaining pairs.
 
 \paragraph{Semialgebraic feasible sets.}
 The feasible sets are basic semialgebraic sets:
@@ -70,33 +76,42 @@ For a saddle point $(x^\ast,y^\ast)$, the points $x^\ast$ and $y^\ast$ solve the
 \qquad
 \max_{y \in Y} F(x^\ast,y).
 \]
-Hence KKT-type conditions are natural. Under a constraint qualification, there exist multipliers $\lambda_i,\mu_j$ such that
+If the active constraint gradients on each side are linearly independent, there exist multipliers $\lambda_i,\mu_j$ such that
 \[
 \nabla_x F(x^\ast,y^\ast)=\sum_i \lambda_i \nabla g_i(x^\ast),
 \qquad
 \nabla_y F(x^\ast,y^\ast)=\sum_j \mu_j \nabla h_j(y^\ast),
 \]
-together with complementarity on inequality constraints. Here $a\perp b$ means $ab=0$. These relations are necessary, but not sufficient: they identify critical points, not necessarily saddle points.
+together with complementary slackness. We write $a\perp b$ when $ab=0$.
 
-If the constraint tuples are nonsingular, the multipliers can be written as polynomial maps
+Let $G(x)$ have columns $ (\nabla g_i(x)^{\top},g_i(x)e_i^{\top})^{\top}$,
+where $e_i$ is the $i$th coordinate vector in constraint space. Then
+$G(x)\lambda=((\nabla_x F)^\top,0)^\top$ at a critical pair, with the right
+side read as a column of two blocks. Nonsingularity means full column
+rank for every complex $x$, and likewise for $H(y)$ built from $h$.
+The maximal minors then have no common complex zero. By the
+Nullstellensatz they generate the unit ideal. Combining the adjugate
+identities of the square row submatrices with these coefficients
+gives a polynomial left inverse. Applying the two left inverses
+yields polynomial multiplier maps
 \[
 \lambda(x,y)=(\lambda_i(x,y))_{i\in E_1^X\cup E_2^X},
 \qquad
-\mu(x,y)=(\mu_j(x,y))_{j\in E_1^Y\cup E_2^Y},
+\mu(x,y)=(\mu_j(x,y))_{j\in E_1^Y\cup E_2^Y}.
 \]
-obtained from polynomial left inverses of the corresponding constraint matrices. Consequently, every saddle point must satisfy
+For clarity, if $G_J$ is the square submatrix selected by $R_J$
+and $\sum_J a_J\det G_J=1$, the left inverse is
+$\sum_J a_J\operatorname{adj}(G_J)R_J$.
+Right multiplication by $G$ reduces each summand to
+$a_J\det(G_J)I$. Thus the stationarity conditions become
 \[
 \nabla_x F(x,y)=\sum_i \lambda_i(x,y)\nabla g_i(x),
 \qquad
-\nabla_y F(x,y)=\sum_j \mu_j(x,y)\nabla h_j(y),
+\nabla_y F(x,y)=\sum_j \mu_j(x,y)\nabla h_j(y).
 \]
-as well as the corresponding complementarity conditions. This converts the saddle-point question into a family of polynomial optimization problems.
-
-For constraints written as $g_i,h_j\ge0$, the minimizer has
-$\lambda_i\ge0$ while the maximizer has $\mu_j\le0$. Equality multipliers
-are free. These signs follow by applying the minimization convention to
-$F$ and $-F$ in turn. The signs and complementary slackness screen
-stationary points before the global comparisons.
+For inequalities written as $g_i,h_j\ge0$, minimization gives
+$\lambda_i\ge0$ and maximization gives $\mu_j\le0$. Equality multipliers
+are free. The signs follow by minimizing $F$ and $-F$ in turn.
 
 Lasserre's hierarchy gives lower bounds for a polynomial minimum. Equality
 of a relaxation value with the optimum is a scalar statement. Extracting a
@@ -104,7 +119,8 @@ representing measure additionally requires structure in the moment matrix,
 which the implementation tests through flat truncation.
 
 \section{Global verification of candidate saddle points}
-The procedure alternates between candidate generation and global verification. Polynomial criticality equations first produce candidate points. Each candidate is then tested by the two one-sided optimization problems from the saddle-point definition. If one test fails, the optimizer of the failed subproblem yields an exclusion inequality, and the refined problem is solved again.
+The algorithm below describes the exact search. The candidate constraints
+and the inequalities used to refine them are derived next.
 
 \begingroup
 \begin{algorithmic}[1]
@@ -127,7 +143,7 @@ The procedure alternates between candidate generation and global verification. P
         \EndIf
     \EndFor
     \If{a nonempty set of saddle points has been recorded}
-        \State \Return the recorded saddle point set
+    \State \Return the verified pairs from this round
     \EndIf
 \EndLoop
 \end{algorithmic}
@@ -145,8 +161,8 @@ together with
 0\leq \lambda_i(x,y)\perp g_i(x)\geq 0 \quad (i\in E_2^X), \qquad
 0\geq \mu_j(x,y)\perp h_j(y)\geq 0 \quad (j\in E_2^Y).
 \]
-Solving this problem produces candidate points. At this stage they satisfy the polynomial
-criticality system, but not yet the global saddle inequalities.
+Every saddle pair is feasible for this problem. Minimizing over the
+critical pairs may also select a pair with a profitable deviation.
 
 \paragraph{Testing unilateral deviations.}
 To decide whether a candidate $(x^\ast,y^\ast)$ is genuine, one solves
@@ -174,8 +190,8 @@ satisfies the saddle inequalities. This step therefore supplies the global infor
 the KKT system.
 
 \paragraph{Excluding failed candidates.}
-If verification fails, the optimizer of the failed lower-level problem yields a valid inequality
-that removes the current bad candidate while preserving every true saddle point.
+A feasible deviation with strict improvement suffices to construct
+a cut. Global optimality of the deviation is unnecessary.
 
 Suppose $u \in X$ satisfies $F(u,y^\ast)<F(x^\ast,y^\ast)$. Then $(x^\ast,y^\ast)$ is not a saddle point.
 For any true saddle point $(x,y)$, the point $x$ minimizes $F(\cdot,y)$ over $X$, so
@@ -194,8 +210,8 @@ F(x,v)\leq F(x,y),
 \qquad\text{so}\qquad
 F(x,v)-F(x,y)\leq 0.
 \]
-This gives the second type of update. Repeating the process either verifies a saddle point or
-proves that the refined upper-level problem is infeasible.
+Both cuts preserve the saddle set. Finite termination depends on the
+size of the remaining critical set, as discussed in Section~3.
 
 \paragraph{Moment relaxations of the polynomial subproblems.}
 Each subproblem is a polynomial optimization problem of the form $\min p(z)$ subject to
@@ -203,11 +219,14 @@ $\phi(z)=0$ and $\psi(z)\ge 0$. Lasserre's hierarchy replaces it with a moment r
 \[
 \min \langle p,w\rangle
 \quad
-\text{subject to } w_0=1,\ M_k(w)\succeq 0,\ L_{\phi}^{(k)}(w)=0,\ L_{\psi}^{(k)}(w)\succeq 0.
+\text{subject to } w_0=1,\ M_k(w)\succeq 0,\ \langle z^\alpha\phi_i,w\rangle=0,\ L_{\psi_j}^{(k)}(w)\succeq 0.
 \]
-Here $w$ is a truncated moment sequence, $M_k(w)$ is the moment matrix, and
-$L_{\phi}^{(k)}(w),L_{\psi}^{(k)}(w)$ are localizing matrices encoding the equality and inequality
-constraints. The equation $w_0=1$ fixes the mass. Every feasible point
+Here $\langle p,w\rangle=\sum_\beta p_\beta w_\beta$ with
+$|\beta|\le 2k$. Each equality uses every $|\alpha|\le 2k-\deg\phi_i$.
+For a polynomial $q$, the localizing matrix has entries
+$\langle z^{\alpha+\beta}q,w\rangle$ for indices of degree at most
+$k-\lceil\deg(q)/2\rceil$. Taking $q=1$ gives $M_k$. The equation
+$w_0=1$ fixes the mass. Every feasible point
 gives a feasible moment vector through its unit point mass, so infeasibility
 at any order implies infeasibility of the polynomial problem.
 
@@ -225,13 +244,13 @@ decision can change as the tolerance varies.
 Let $K_0$ denote the feasible set of the initial upper-level problem and let $S_a$ denote the
 saddle-point set. If $K_0\setminus S_a$ is finite, then
 there are at most $|K_0\setminus S_a|$ unsuccessful refinement rounds.
-Each strict violation supplies a valid cut excluding its witness. One
-additional upper solve may be necessary to return a saddle point or to
-detect infeasibility. In the generic case, the
-criticality system has only finitely many complex solutions, and Theorem 3.4 bounds their number by
-a degree-dependent quantity $M$. This yields a uniform upper bound of $M$ on the number of
-refinement steps and shows that the iteration count is controlled by the algebraic complexity of the
-input data.
+A strict deviation excludes the failed candidate permanently, since
+all subsequent problems retain its cut. One further solve may be needed
+to detect infeasibility or to find a saddle pair. For generic input
+polynomials of the prescribed degrees, Theorems 3.3 and 3.4 of Nie,
+Yang and Zhou give finiteness of the complex critical set and a
+degree bound on its cardinality. That genericity argument does not
+apply to the segment of saddles in the first example.
 
 This count presumes exact solutions of the subproblems. The numerical
 implementation caps the order at four and the outer loop at twenty rounds.
@@ -239,18 +258,26 @@ Failure to extract a flat solution by the order limit leaves the saddle
 question open. The code checks the solver status before using a rank test.
 
 \paragraph{Numerical solution of the moment relaxations.}
-To test the procedure we implemented it in Python (\texttt{saddle\_point.py}, with the moment
-relaxations in \texttt{polyopt.py}). Moment and localizing matrices are assembled as sparse linear
-maps of the truncated moment vector and the SDPs are solved with Clarabel; dependent rows of the
-localizing equalities are removed before solving, since interior-point solvers need full row rank.
-Flatness is tested with a relative rank tolerance of $10^{-4}$ and minimizers are extracted with the
-Henrion--Lasserre algorithm. The multiplier maps are those of the simplex,
-$\lambda_0=x^\top\nabla_xF$, $\lambda_i=\partial_{x_i}F-x^\top\nabla_xF$, and of the interval
-$\{1-x^2\ge0\}$, $\lambda=-xF'(x)/2$. A linear perturbation
-$10^{-2}c^\top(x,y)$ with seed zero breaks ties in the upper objective.
-The lower problems retain the original objective. The perturbation can
-influence which candidate appears first, while every cut continues to
-hold at every saddle point.
+At each order we remove dependent equality rows by pivoted QR.
+For the flatness test we count singular values above
+$10^{-4}\max\{1,\sigma_{\max}\}$. We extract atoms using the
+Henrion--Lasserre multiplication matrices. For the simplex, multiplying
+stationarity by the coordinate vector and using complementarity gives
+$\lambda_0=x^\top\nabla_x F$ and
+$\lambda_i=\partial_{x_i} F-\lambda_0$.
+On $[-1,1]$ stationarity is $F'(x)=-2x\lambda$.
+Multiplication by $x$ and $\lambda(1-x^2)=0$ give
+$\lambda=-xF'(x)/2$. The maximizing player uses the same formulas
+with the opposite multiplier signs.
+
+The numerical search adds $10^{-2}c^\top(x,y)$ to the upper objective,
+with a standard normal vector $c$ drawn at seed zero. This perturbation
+can change the order of candidates. Both one-sided problems retain
+$F$. We accept a pair numerically when each estimated unilateral
+improvement is smaller than $10^{-4}$ in absolute value. For a cut,
+an extracted response must lie within tolerance of its feasible set.
+We clip interval coordinates or normalize nonnegative simplex
+coordinates and require a strict improvement exceeding $5\cdot10^{-5}$.
 
 \begin{center}
 \begin{tabular}{p{0.38\linewidth}p{0.54\linewidth}}
@@ -258,11 +285,9 @@ hold at every saddle point.
 Instance & Output of the algorithm\\
 \hline
 Example 6.1(i): $X=Y=\Delta_3$, $F=x_1x_2+x_2x_3+x_3y_1+x_1y_3+y_1y_2+y_2y_3$ &
-saddle point $x^\ast=(0,1,0)$, $y^\ast=(\tfrac12,\tfrac12,0)$, value $\tfrac14$, found in the first
-round (saddle gap $4\cdot10^{-8}$)\\
-$F=xy+x^2-y^2$ on $[-1,1]^2$ & saddle point $(0,0)$ in the first round\\
-$F=(x-y)^2$ on $[-1,1]^2$ & two candidates fail ($\vartheta_2-\vartheta_1\approx2.7$ and $4.0$);
-after two exclusion cuts the solver reports infeasibility. The exact minimax gap confirms nonexistence ($\min\max=1>0=\max\min$)\\
+saddle pair $x^\ast=(0,1,0)$, $y^\ast=(\tfrac12,\tfrac12,0)$, value $\tfrac14$, estimated gap $4.19\cdot10^{-8}$ in the first round \\
+$F=xy+x^2-y^2$ on $[-1,1]^2$ & saddle pair $(0,0)$ in the first round, estimated gap $-3.21\cdot10^{-9}$ \\
+$F=(x-y)^2$ on $[-1,1]^2$ & the pairs $(-0.6489,-0.6496)$ and $(0.9995,0.9996)$ have estimated gaps 2.72 and 4.00. The next relaxation is reported infeasible. \\
 \hline
 \end{tabular}
 \end{center}
@@ -289,8 +314,11 @@ $\max_y\min_x F=0$, whereas maximizing over the two endpoints in $y$
 gives $(1+|x|)^2$, with minimum one. The gap of one rules out any
 saddle pair independently of numerical infeasibility tolerances.
 
-The examples isolate three outcomes of the same verification procedure:
-a segment of optimal strategies, an isolated optimum and incompatible
-one-sided values. The first example also explains why uniqueness of a
-numerically extracted atom says little about uniqueness in the game.
+The two failed pairs in the last example give a direct explanation
+of the numerical result. At a stationary minimum in $x$ we must have
+$x=y$, by convexity of the slice. The two maximizing responses
+$1$ and $-1$ impose $(x-y)^2\ge (x-1)^2$ and
+$(x-y)^2\ge (x+1)^2$. No point of the diagonal satisfies both.
+In the second example the tiny negative estimate is the difference
+of two numerical bounds. The exact gap at the origin is zero.
 \end{document}

@@ -39,7 +39,7 @@ def monomials(n: int, d: int) -> list[tuple[int, ...]]:
 
 def to_dict(expr, variables) -> dict[tuple[int, ...], float]:
     poly = sp.Poly(sp.expand(expr), *variables)
-    return {tuple(m): float(c) for m, c in poly.terms()}
+    return {tuple(m): float(c) for m, c in poly.terms() if c != 0}
 
 
 def degree(expr, variables) -> int:
@@ -120,7 +120,7 @@ class MomentRelaxation:
                 r += 1
         if r:
             E = sparse.csr_matrix((data, (rows, cols)), shape=(r, N)).toarray()
-            E = E[independent_rows(E)]          # interior-point solvers need full row rank
+            E = E[independent_rows(E)]
             cons.append(sparse.csr_matrix(E) @ w == 0)
         c_obj = np.zeros(N)
         for m, c in self.obj.items():
@@ -144,11 +144,11 @@ class MomentRelaxation:
         wv = np.asarray(w.value)
         res = Relaxation("optimal", k, value=float(prob.value))
         # Flat truncation: rank M_t = rank M_{t-d} for some max(d, ceil(deg(obj)/2)) <= t <= k.
-        t_start = max(self.d, math.ceil(self.obj_deg / 2)) if hasattr(self, "obj_deg") else self.d
+        t_start = max(self.d, math.ceil(self.obj_deg / 2))
         for t in range(t_start, k + 1):
             r_t = self._rank(wv, index, t, rank_tol)
             r_low = self._rank(wv, index, t - self.d, rank_tol)
-            if r_t == r_low:
+            if r_t == r_low and r_t > 0:
                 extracted = self._extract(wv, index, t, r_t, rank_tol)
                 if extracted is not None:
                     res.flat, res.rank = True, r_t
@@ -182,12 +182,17 @@ class MomentRelaxation:
         order = np.argsort(vals)[::-1][:r]
         V = vecs[:, order] * np.sqrt(np.maximum(vals[order], 0.0))
         if r == 1:
+            if abs(V[0, 0]) < tol:
+                return None
             return [V[1:1 + self.n, 0] / V[0, 0]]
         # Column echelon form of V (Gaussian elimination with pivoting on rows).
         U = V.T.copy()
         pivots = []
         row = 0
-        for col in range(U.shape[1]):
+        # Multiplication by each variable must stay in the available basis.
+        for col, exponent in enumerate(basis):
+            if sum(exponent) >= t:
+                break
             if row >= r:
                 break
             p = row + int(np.argmax(np.abs(U[row:, col])))

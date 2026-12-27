@@ -1,7 +1,7 @@
 """Saddle points of polynomials over semialgebraic sets (Nie-Yang-Zhou type algorithm).
 
-Find (x*, y*) in X x Y with F(x*, y) <= F(x*, y*) <= F(x, y*), or certify that
-none exists:
+Search for (x*, y*) in X x Y with F(x*, y) <= F(x*, y*) <= F(x, y*).
+The exact algorithm has three steps.
 
 1. **Upper level** - minimise F over X x Y subject to the KKT relations of both
    one-sided problems, where the Lagrange multipliers are replaced by
@@ -15,14 +15,12 @@ none exists:
    F(x, y) - F(x, v) >= 0; both keep every saddle point and remove the candidate.
 
 All polynomial subproblems are solved with Lasserre moment relaxations
-(``polyopt.MomentRelaxation``) and flat truncation.
+(``polyopt.MomentRelaxation``) and flat truncation. Numerical solver statuses refer to these relaxations.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-
-import warnings
 
 import numpy as np
 import sympy as sp
@@ -81,6 +79,28 @@ def lower_level(problem: SaddleProblem, x_star, y_star):
     return r1.value, r1.minimizers, -r2.value, r2.minimizers
 
 
+def feasible_response(raw, variables, eqs, ineqs):
+    """Map roundoff-sized deviations back to the simplex or interval."""
+    point = np.asarray(raw, dtype=float)
+    if not np.isfinite(point).all():
+        raise RuntimeError("nonfinite response")
+    if eqs == [sum(variables) - 1] and ineqs == list(variables):
+        adjusted = np.maximum(point, 0.)
+        if adjusted.sum() == 0:
+            raise RuntimeError("zero simplex response")
+        adjusted /= adjusted.sum()
+    elif len(variables) == 1 and not eqs and ineqs == [1 - variables[0]**2]:
+        adjusted = np.clip(point, -1., 1.)
+    else:
+        adjusted = point
+    sub = dict(zip(variables, adjusted))
+    if (np.max(np.abs(adjusted - point)) > TOL
+            or any(abs(float(e.subs(sub))) > 1e-10 for e in eqs)
+            or any(float(g.subs(sub)) < -1e-10 for g in ineqs)):
+        raise RuntimeError("extracted response violates its feasible set")
+    return sub
+
+
 def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bool = True, seed: int = 0):
     z = problem.x + problem.y
     cuts = list(problem.cuts)
@@ -95,8 +115,8 @@ def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bo
         ).solve(k_max=4)
         if upper.status == "infeasible":
             if verbose:
-                print(f"  round {rnd}: upper-level relaxation infeasible -> no saddle point exists")
-            return {"status": "no saddle point", "rounds": rnd, "cuts": len(cuts)}
+                print(f"  round {rnd}: solver reports an infeasible upper relaxation")
+            return {"status": "infeasible relaxation", "rounds": rnd, "cuts": len(cuts)}
         if not upper.flat:
             raise RuntimeError(f"upper level not flat up to order 4 (status {upper.status})")
         found = []
@@ -111,18 +131,28 @@ def find_saddle_points(problem: SaddleProblem, max_rounds: int = 20, verbose: bo
             gap = th2 - th1
             if verbose:
                 print(f"  round {rnd}: candidate x={np.round(xs, 4) + 0.0}, y={np.round(ys, 4) + 0.0}, F={round(fval, 6) + 0.0:.6f}, "
-                      f"theta1={th1:.6f}, theta2={th2:.6f}, saddle gap={gap:.2e}")
+                      f"theta1={th1:.6f}, theta2={th2:.6f}, estimated gap={gap:.2e}")
             if not np.isfinite([th1, th2, fval]).all() or min(fval-th1, th2-fval) <= -TOL:
                 raise RuntimeError("lower-level values contradict candidate feasibility")
             if max(abs(fval-th1), abs(th2-fval)) < TOL:
                 found.append((xs, ys, fval))
                 continue
+            previous = len(cuts)
+            at_candidate = dict(zip(z, cand))
             if fval - th1 >= TOL:
                 for u in mins:
-                    cuts.append(sp.expand(problem.F.subs(dict(zip(problem.x, u))) - problem.F))
+                    ux = feasible_response(u, problem.x, problem.x_eqs, problem.x_ineqs)
+                    cut = sp.expand(problem.F.subs(ux) - problem.F)
+                    if float(cut.subs(at_candidate)) < -TOL/2:
+                        cuts.append(cut)
             if th2 - fval >= TOL:
                 for v in maxs:
-                    cuts.append(sp.expand(problem.F - problem.F.subs(dict(zip(problem.y, v)))))
+                    vy = feasible_response(v, problem.y, problem.y_eqs, problem.y_ineqs)
+                    cut = sp.expand(problem.F - problem.F.subs(vy))
+                    if float(cut.subs(at_candidate)) < -TOL/2:
+                        cuts.append(cut)
+            if len(cuts) == previous:
+                raise RuntimeError("no feasible response separates the candidate")
         if found:
             return {"status": "saddle point found", "points": found, "rounds": rnd, "cuts": len(cuts)}
     return {"status": "max rounds reached", "rounds": max_rounds, "cuts": len(cuts)}
@@ -158,7 +188,6 @@ def example_bilinear_box() -> SaddleProblem:
 
 
 def main() -> None:
-    warnings.filterwarnings("ignore", message="Solution may be inaccurate")
     for build in (example_6_1_i, example_bilinear_box, example_no_saddle):
         problem = build()
         print(f"\n=== {problem.name} ===")
