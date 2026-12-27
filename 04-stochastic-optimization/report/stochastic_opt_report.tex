@@ -28,7 +28,7 @@
 \numberwithin{algorithm}{section}
 
 \title{Stochastic Optimization for Multinomial Logistic Regression on MNIST}
-\author{Xiangyu LUO, Fangdu REN, Hongyi YUAN}
+\author{Xiangyu Luo, Fangdu Ren, Hongyi Yuan}
 \date{}
 
 \clubpenalty=10000
@@ -50,7 +50,7 @@ is 0.069 percentage points. The largest practical effect of averaging
 is a reduction in the sensitivity of SGD to the final batches.
 \end{abstract}
 
-\section{Classification model and experimental design}
+\section{Multiclass logistic regression on MNIST}
 
 MNIST contains grayscale images of handwritten digits from 0 to 9.
 We divide each pixel intensity by 255 and flatten each image into a
@@ -66,7 +66,7 @@ test experiment we fix the training budget and learning rates, pool
 the training and validation images, and fit all models before scoring
 any predictions on the official test set.
 
-\paragraph{Model and objective.}
+\paragraph{Regularized training objective.}
 Let \(W=[w_0,\dots,w_{K-1}]\in\mathbb{R}^{d\times K}\) denote the weight matrix, where \(w_j\in\mathbb{R}^{d}\) is the parameter vector for class \(j\). The classification rule fixes the intercepts at zero,
 leaving $dK=7{,}840$ trainable coefficients for $K=10$ classes.
 For a given input \(x\), the class logits are \(s_j(x;W)=x^\top w_j\), and the model defines a conditional probability distribution over labels through the softmax map
@@ -119,8 +119,8 @@ Protocol & Two-stage grid search over \((\eta,\alpha)\); final runs with validat
 \end{tabular}
 \end{table}
 
-\section{Gradients and curvature}
-\subsection{Gradients of the loss and objective}
+\section{Differentiation of the training objective}
+\subsection{A curvature bound for the full loss}
 The log-sum-exp term in~\eqref{eq:sampleloss} is convex in
 the logits and the logits are linear in the weights. A useful
 consequence is that the curvature can be bounded from the design
@@ -159,7 +159,7 @@ $\alpha+\|X\|_2^2/(2n)$, where $X$ stacks all training images.
 These bounds concern the full objective. Individual batches can have
 larger curvature.
 
-\subsection{Stochastic gradients and mini-batch implementation}
+\subsection{Mini-batch estimates of the gradient}
 Let \(B\subset\{1,\dots,n\}\) be a random mini-batch of size \(|B|\). A stochastic gradient estimator replaces the full average in~\eqref{eq:fullgrad} by the mini-batch average:
 \begin{equation}
 \widehat{\nabla}_{w_j}F_\alpha(W;B)=\frac{1}{|B|}\sum_{i\in B}\big(p_j(x_i;W)-y_{i,j}\big)x_i+\alpha w_j.
@@ -197,8 +197,8 @@ exponentiation leaves the probabilities unchanged and avoids overflow.
 The data gradient has zero column sum, which follows from the unit row
 sums of both $P_B$ and $Y_B$.
 
-\section{Optimization and model selection}
-\subsection{Stochastic updates}
+\section{Training by stochastic gradient methods}
+\subsection{Update rules for the three optimizers}
 We vectorize $W$ as $w$ and write $g_t$ for the data gradient in
 \eqref{eq:matrixgrad}. All three algorithms add $\alpha w$ before
 computing the step. For adaptive methods this term also enters the
@@ -266,7 +266,7 @@ of small gradients.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Hyperparameter search and stopping}
+\subsection{Selection of training hyperparameters}
 The first grid uses $\alpha=0$ and the powers of ten from $10^{-4}$
 to $10^{-1}$. For SGD we try five rates spaced uniformly on a log
 scale from $10^{-2}$ to 1. For Adam and Adagrad we use four rates
@@ -310,9 +310,9 @@ initializations and training permutations use seeded random streams.
 Successive runs advance these streams, so individual comparisons
 also contain variation in starting points and batch order.
 
-\section{Validation results and computation time}
+\section{Validation performance of the three optimizers}
 \label{sec:results}
-\subsection{Protocol and hyperparameter selection}
+\subsection{Configurations selected by validation accuracy}
 Table~\ref{tab:bestparams} gives the winning configurations.
 For SGD the best coarse score, 91.717\%, exceeds the best fine score,
 91.708\%, by one image. The fine grid supplies both adaptive winners.
@@ -378,7 +378,7 @@ Adagrad & 31 & 92.08 & 20 & 0.235 & 25.25 \\
 }
 \end{table}
 
-\subsection{Learning curves and time to a target}
+\subsection{Training time to a target accuracy}
 The three selected penalties are zero. Consequently the monitored
 objective and online cross-entropy coincide. At epoch 20 the losses
 are 0.2554 for SGD, 0.2427 for Adam and 0.2351 for Adagrad.

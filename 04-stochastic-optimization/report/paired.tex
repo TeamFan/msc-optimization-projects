@@ -1,7 +1,7 @@
-\section{A fixed budget on the official test split}
+\section{Test performance at a fixed training budget}
 \label{sec:test}
 
-\subsection{Shared randomization and variance reduction}
+\subsection{Paired runs with identical sample orders}
 The validation runs combine three differences. The learning rates,
 sample orders and stopping epochs all vary. For a controlled comparison,
 we keep the selected learning rates and zero penalty, use all 60,000
@@ -53,7 +53,7 @@ averaging the updates from passes 8 through 15 for the averaged output.
 This accounts for example gradients, while the storage and arithmetic
 costs of the methods differ.
 
-\subsection{Test accuracy and sensitivity to the last batches}
+\subsection{Sensitivity of test accuracy to the final updates}
 We fit every model before loading the test labels. Table~\ref{tab:paired}
 reports means across training seeds on the same 10,000 images. For
 each contrast we draw ten seed indices and 10,000 image indices with
