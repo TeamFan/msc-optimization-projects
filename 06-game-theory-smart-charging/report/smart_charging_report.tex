@@ -47,12 +47,19 @@ We consider one day split into $T=48$ half-hour slots ($\delta=0.5$ h). For each
 \[
 L(t)=\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m=1}^J \ell^{\mathrm{EV}}_m(t).
 \]
-The CO$_2$ objective uses the convex piecewise-linear function $f_{\mathrm{CO}_2}(\cdot)$ derived from the merit-order approximation in the reference document.
+For a fixed demand forecast, a fleet operator can change the timing of
+charging while delivering the same energy. We compare two ways of
+valuing that shift. In the course model the marginal score at a given
+load adds the combustion rates of all plants up to the marginal plant.
+This convention makes the score convex. Charging each unit of generation
+at the rate of its own plant can change the ranking of schedules.
 
 \subsection{An emission score based on the merit order}
 \label{subsec:piecewise_design}
 
-The CO$_2$ model follows a merit-order approximation in five steps: define effective capacities, sort assets by variable cost (tie-break by emission rate), build cumulative breakpoints, assign each load increment to its active segment, and aggregate segment emissions. Let $P_i^{\mathrm{name}}$ be the installed capacity of asset $i$ and define effective capacities
+We order the generating technologies by variable cost, breaking ties by
+combustion rate. Let $P_i^{\mathrm{name}}$ be the installed capacity of
+technology $i$ in the 2022 course data. Its effective capacity is
 \[
 P_i=\kappa_i P_i^{\mathrm{name}},
 \]
@@ -77,13 +84,12 @@ f_{\mathrm{CO}_2}(\ell)
 \end{equation}
 where $[\cdot]_+=\max(\cdot,0)$. On interval $\ell\in[\hat P_{i-1},\hat P_i]$, the slope is $1000\gamma_i$. Since all $r_i\ge 0$, the sequence $(\gamma_i)$ is nondecreasing, which gives convexity. The factor 1000 converts MW to kW, so $f_{\mathrm{CO}_2}$ is in gCO$_2$eq/h.
 
-Equation~\eqref{eq:fco2_piecewise} is a broken-line function with slope changes at breakpoints $(\hat P_i)$. In code, assets are first sorted; then cumulative capacities (\texttt{p\_hat}) and cumulative rates are built before segment-wise accumulation.
-
-Daily emissions are then computed by time aggregation:
+The daily score in grams is
 \[
 \mathrm{CO2}_{\mathrm{day}}=\sum_{t=1}^{48}f_{\mathrm{CO}_2}(L(t))\,\delta,\qquad \delta=0.5\text{ h}.
 \]
-Capacity-factor and availability assumptions are therefore embedded directly in the breakpoints and are consistently reused in the sensitivity analysis.
+We divide by $10^6$ to report tonnes. The merit order and rates remain
+fixed when nuclear availability varies.
 
 \begin{figure}[!htbp]
 \centering
@@ -108,7 +114,11 @@ Given the profiles of other EVs, EV $j$ solves
 \big(\ell^{\mathrm{EV}}_j(t)\big)_{t=1}^{T}\in \mathcal L_j.
 \end{equation}
 
-Slot indices wrap modulo 48 for overnight stays. The feasible set is
+Let $a_j$ and $d_j$ denote the arrival and departure slots and $e_j$
+the energy request in kWh. Count slots forward from arrival, adding
+48 to an earlier departure index for an overnight stay. Power indices
+wrap modulo 48. We assume the available slots can supply $e_j$, so the
+following set is nonempty.
 \begin{equation}
 \label{eq:Lj}
 \mathcal L_j=
@@ -165,9 +175,21 @@ At optimum $x^\star$, there exist $\lambda\in\mathbb R$ and nonnegative multipli
 \mu_t^-x^\star(t)=0,
 \ \mu_t^+(P_{\max}-x^\star(t))=0.
 \end{equation}
-Thus, interior active slots equalize marginal cost levels; with increasing slopes, energy must be allocated first on the currently lowest-load slots.
-
-An equivalent exchange argument is immediate: if $L_1<L_2$ with $x_2>0$ and $x_1<P_{\max}$, shifting an infinitesimal charge from slot 2 to slot 1 does not increase objective value by convexity.
+An interior slot admits a marginal cost of $-\lambda/c$. At a
+breakpoint several slopes support the same cost curve, and equal
+marginal costs can occur at different loads. A transfer from a
+higher load to a lower one weakly reduces the sum of convex costs
+until the loads agree or a power bound binds. In particular, choose
+a level $u$ satisfying
+\[
+ x_u(t)=\min\{P_{\max},[(u-b(t))/c]_+\},\qquad
+ \sum_{t\in\mathcal T_j} x_u(t)=E .
+\]
+The sum is continuous and ranges from zero to the total available
+power. Any supporting slope at $u$ gives the common marginal cost
+for interior slots. Lower and upper bounds hold at loads above and
+below $u$, respectively, giving the multiplier signs
+in~\eqref{eq:KKT_subgrad}. Thus $x_u$ solves the continuous problem.
 
 Algorithm~\ref{alg:water_filling} splits each increment equally among
 the lowest unsaturated slots. Algorithm~\ref{alg:brd} updates the aggregate
@@ -175,7 +197,7 @@ after each vehicle, so the next driver sees the load left by all earlier
 updates in the sweep.
 
 \begin{algorithm}[!htbp]
-\caption{Water-Filling Best Response for One EV}
+\caption{Incremental water filling for one vehicle}
 \label{alg:water_filling}
 \begin{algorithmic}[1]
 \Require EV parameters $(a_j,d_j,e_j)$, baseline load $b(t)$, increment $\epsilon$
@@ -215,7 +237,7 @@ For fixed $\ell_{-j}$, player $j$ minimizes $\Phi(\ell_j,\ell_{-j})$. The game i
     \State Store previous profiles $p_j^{\mathrm{prev}}(t)$
     \ForAll{$j\in\{1,\dots,J\}$}
         \State $L_{\mathrm{base}}(t)\gets L_{\mathrm{nf}}(t)+c\cdot\big(L_{\mathrm{EV}}(t)-p_j(t)\big)$
-        \State $p_j(t)\gets$ Water-Filling best response of EV $j$ under $L_{\mathrm{base}}(t)$
+\State $p_j(t)\gets$ profile from Algorithm~\ref{alg:water_filling} with baseline $L_{\mathrm{base}}(t)$
         \State $L_{\mathrm{EV}}(t)\gets L_{\mathrm{EV}}(t)-p_j^{\mathrm{prev}}(t)+p_j(t)$
     \EndFor
     \State $D_k\gets\sum_{j=1}^J\|p_j-p_j^{\mathrm{prev}}\|_2^2$
@@ -248,7 +270,7 @@ This is the continuous water-filling condition. The implementation approaches it
 
 \begin{proposition}[Valley-filling equilibria are optimal]
 \label{prop:valley_opt}
-Let $f$ be any convex function and $\Phi(\ell)=\sum_t f(L(t))$. If $\ell^\star\in\mathcal L$ is valley-filling, then $\Phi(\ell^\star)=\mathrm{OPT}$. In particular, $\ell^\star$ is a Nash equilibrium whose value is optimal for every convex emission curve.
+Let $f$ be finite and convex on an open interval containing all feasible loads and set $\Phi(\ell)=\sum_t f(L(t))$. Every valley-filling profile $\ell^\star\in\mathcal L$ minimizes $\Phi$ over $\mathcal L$ and is a Nash equilibrium.
 \end{proposition}
 
 \begin{proof}
@@ -270,9 +292,11 @@ The optimization of EV $j$ depends on
 \[
 b_j(t)=\tilde \ell_{\mathrm{NF}}(t)+c\sum_{m\ne j}\ell_m^{\mathrm{EV}}(t),
 \]
-which is an aggregate quantity. Therefore, the mechanism does not require each EV to observe all individual neighbor schedules. This aggregate-only dependency is consistent with a privacy-preserving decentralized implementation.
-
-However, practical deployment still requires communication infrastructure and trusted signal generation. In operational terms, an aggregator (or system operator) must broadcast a reliable aggregate baseline or equivalent marginal signal; agents then solve local updates against this signal. Forecast error and delayed information can affect convergence speed and final quality, even if the static model predicts strong optimality properties.
+together with the driver's availability and energy request. A coordinator
+can broadcast the total load and each vehicle can subtract its own
+contribution. Sequential broadcasts can also reveal the latest change
+by differencing adjacent totals. An implementation that requires
+confidentiality would have to account for that information.
 
 \section{Comparison of charging policies}
 \label{sec:setup}
@@ -280,7 +304,15 @@ However, practical deployment still requires communication infrastructure and tr
 \subsection{Simulation design}
 \label{subsec:scenario_policy}
 
-The experiments cover summer/winter conditions in 2019 and 2020. A simulated set of $J=500$ EVs is scaled to a fleet of $N=15$ million EVs. The charging policies are summarized in Table~\ref{tab:policies}.
+The four cases use RTE day-ahead load forecasts for 1 January and
+1 June in 2019 and 2020. The labels winter and summer denote these
+dates. The course file contains ten charging records per day in 2019.
+For each case we take the records matching its date first, then take
+other records in file order until $J=500$. Both 2020 cases therefore
+share the first 500 records with January 2019. These pooled schedules
+represent $N=15$ million vehicles at $c=30$ MW per simulated kW.
+Table~\ref{tab:policies} gives the scheduling rules at the baseline
+availability $\nu=0.5$.
 
 \begin{table}[!htbp]
 \centering
@@ -291,34 +323,19 @@ The experiments cover summer/winter conditions in 2019 and 2020. A simulated set
 \textbf{Policy} & \textbf{Implementation rule} \\
 \midrule
 Plug-and-Charge (PC) & Charging starts immediately after arrival, up to 7 kW, until energy need is met. \\
-Off-Peak (OP) & Start time is drawn uniformly (seeded) in the off-peak window (22:00 to 06:00), then charging proceeds at up to 7 kW. \\
+Off-Peak (OP) & Draw a target slot uniformly from 22:00 through 05:30 (seed 42). Fill available slots in cyclic order from that target at up to 7 kW. \\
 Off-Peak, synchronized (OP-22) & Each EV uses its first available slots from 22:00 at up to 7 kW. Used as a herding stress test in the load-shape and threshold diagnostics. \\
-Smart Charging (BRD) & Sequential best-response updates with Water-Filling as per-EV optimizer. \\
+Smart Charging (BRD) & Sequential water filling with $0.1$ kW increments. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\label{subsec:evaluation_procedure}
-
-Algorithm~\ref{alg:policy_eval} uses the same demand data for all policies.
-
-\begin{algorithm}[!htbp]
-\caption{Policy Evaluation Workflow}
-\label{alg:policy_eval}
-\begin{algorithmic}[1]
-\Require Scenario $(y,s)$, EV scenario set, baseline load $L_{\mathrm{nf}}(t)$, fleet size $N$, simulation size $N_{\mathrm{sim}}$
-\Ensure Policy-level emission scores and load curves
-\State Load $L_{\mathrm{nf}}(t)$ and EV arrivals/departures/energy needs
-\State Set scaling factor $c\gets N/(1000N_{\mathrm{sim}})$
-\State Construct merit-order CO$_2$ model $f_{\mathrm{CO}_2}$
-\ForAll{$P\in\{$PC, OP, BRD$\}$}
-    \State Compute individual charging profiles under policy $P$
-    \State Aggregate EV load and total load
-    \State Evaluate total emissions $\sum_t f_{\mathrm{CO}_2}(L_{\mathrm{tot}}^P(t))\,\delta$
-\EndFor
-\State Export aggregated indicators and figures
-\end{algorithmic}
-\end{algorithm}
+Each policy uses the same daily energy demand and plug-in windows.
+The off-peak rule gives priority to slots from the target time,
+wrapping around the clock when necessary. A vehicle may then use
+an earlier part of its stay to meet its energy request. For each
+schedule we sum all vehicle profiles, scale the total by $c$ and
+add the forecast load before applying~\eqref{eq:fco2_piecewise}.
 
 \subsection{Stopping behavior of the best responses}
 \label{sec:results}
@@ -387,11 +404,17 @@ unchanged.
 \paragraph{Comparison with the centralized optimum.}
 \label{subsec:central_check}
 
-Because $f_{\mathrm{CO}_2}$ is convex and piecewise linear, the centralized problem $\min_{\ell\in\mathcal L}\Phi(\ell)$ is a linear program: one epigraph variable per slot, one inequality per slot and merit-order segment, and the individual window, power and energy constraints of the 500 simulated EVs (scaled to the fleet as in BRD). The script \texttt{centralized\_check.py} solves it with HiGHS through \texttt{scipy.optimize.linprog} and evaluates the BRD profiles with the same scoring function.
+Write $f_{\mathrm{CO}_2}(L)=\max_i\{a_iL+b_i\}$ with
+$a_i=1000\gamma_i$ and $b_i=f_{\mathrm{CO}_2}(\hat P_{i-1})-a_i\hat P_{i-1}$.
+The centralized problem minimizes $\delta\sum_t s_t$ over
+$\ell\in\mathcal L$ and $s_t\ge a_i L(t)+b_i$ for every $i,t$.
+At a minimum each $s_t$ equals its largest lower bound. For
+Table~\ref{tab:central_check} the relative gap is the absolute score
+difference divided by the optimum.
 
 \begin{table}[!htbp]
 \centering
-\caption{BRD emissions versus the centralized LP optimum (daily CO$_2$, tonnes).}
+\caption{Daily cumulative score for BRD and the centralized optimum (tonnes).}
 \label{tab:central_check}
 \begin{tabular}{lcccc}
 \toprule
@@ -407,16 +430,19 @@ Because $f_{\mathrm{CO}_2}$ is convex and piecewise linear, the centralized prob
 
 The four final scores agree with the LP optima to numerical precision. Proposition~\ref{prop:valley_opt} gives a sufficient condition for optimality of a continuous profile. The LP comparison tests the schedules obtained with finite power increments.
 
-\subsection{Daily emission scores by policy}
+\paragraph{Daily emission scores by policy.}
 \label{subsec:co2_performance}
 
-Table~\ref{tab:co2_merged} measures the gain relative to immediate charging on the same day.
-
-First, BRD is never worse than the alternatives and is strictly better than PC in every scenario. The reduction reaches 16.03\% in 2019 winter and 15.16\% in 2020 winter.
-
-Second, OP is beneficial compared with PC but systematically dominated by BRD in winter and 2020 summer. The BRD-over-OP gain is substantial in winter: about 19,593 tons/day in 2019 winter and 19,946 tons/day in 2020 winter. In 2020 summer the gain is smaller (about 3,202 tons/day), consistent with a lower average marginal carbon intensity.
-
-Third, 2019 summer is a boundary case where OP and BRD are numerically identical at the reported precision. This indicates that in that low-stress regime, a simple off-peak shift can already place most EV energy on low-carbon merit-order segments, leaving little room for additional optimization.
+The winter savings relative to immediate charging reach
+$16.03\%$ in 2019 and $15.16\%$ in 2020
+(Table~\ref{tab:co2_merged}). Randomizing starts captures much of this
+gain. Conditioning on demand saves a further 19,593 and 19,946 tonnes
+of the cumulative score on the two winter days.
+The summer cases differ. In June 2019 both OP and BRD remain below
+the nuclear breakpoint and have identical scores. In June 2020
+the two profiles allocate different amounts below the bioenergy
+segment. BRD saves another 3,202 tonnes even though both schedules
+again stay below the nuclear breakpoint.
 \begin{table}[!htbp]
 \centering
 \caption{Policy-level CO$_2$ performance by scenario.}
@@ -435,19 +461,18 @@ Third, 2019 summer is a boundary case where OP and BRD are numerically identical
 \normalsize
 \end{table}
 
-Figure~\ref{fig:co2_comparison} confirms these cross-scenario patterns visually: inter-policy spacing is narrow in summer, while winter bars are clearly separated, with BRD lowest.
+Figure~\ref{fig:co2_comparison} places these daily totals on a common scale.
+Each bar includes the contribution from non-flexible load.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.88\linewidth]{co2_comparison.png}
-\caption{Total CO$_2$ emissions by policy and scenario.}
+\caption{Daily cumulative score by policy and scenario.}
 \label{fig:co2_comparison}
 \end{figure}
 
 \subsection{Effect of charging times on the load profile}
 \label{subsec:load_shapes}
-
-To align figures with the argument, we first analyze total-load trajectories, then EV-only profiles, and finally threshold exceedance metrics.
 
 Figure~\ref{fig:load_2x2} shows total load for the four scenarios.
 PC concentrates demand soon after vehicles arrive. Randomising the
@@ -480,11 +505,16 @@ power into low-load hours and produces a flatter total load.
 \includegraphics[width=\linewidth]{load_2020_winter.png}
 \caption{2020 winter}
 \end{subfigure}
-\caption{Total grid load under PC, OP, and BRD across all scenarios.}
+\caption{Total load under immediate, off-peak and coordinated charging.}
 \label{fig:load_2x2}
 \end{figure}
 
-Table~\ref{tab:peak_load} quantifies this visual pattern. PC raises the base load peak by +40\% to +57\%. Randomized OP reduces this to +21\% to +34\%, whereas the synchronized variant OP-22, in which the whole fleet reacts to the same 22:00 signal, produces by far the largest peaks (+143\% to +234\%). BRD keeps peak growth near zero (0\% in both summer cases, about +2\% in winter). This is the central operational difference between coordinated valley filling and clock-synchronized charging.
+The peak under immediate charging exceeds the forecast peak by
+$40\%$ to $57\%$ (Table~\ref{tab:peak_load}). Random starts reduce
+this increase to $21\%$--$34\%$. A common target of 22:00 raises
+the peak by $143\%$--$234\%$. With coordinated charging the two
+summer peaks stay at their forecast levels and the winter increases
+are about $2\%$.
 
 \begin{table}[!htbp]
 \centering
@@ -551,21 +581,17 @@ Section~\ref{subsec:water_filling}.
 \label{fig:water_filling_2020_winter}
 \end{figure}
 
-Figure~\ref{fig:load_rebound_2020_winter} details the most constrained case (2020 winter). PC peaks at 95.0 GW, compared with 165.4 GW for synchronized OP-22. OP reduces this specific peak (about 82 GW) but still crosses the gas threshold in several slots. BRD keeps the trajectory closer to the nuclear threshold and avoids gas-threshold crossing.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.95\linewidth]{load_2020_winter.png}
-\caption{Detailed total-load comparison for 2020 winter.}
-\label{fig:load_rebound_2020_winter}
-\end{figure}
+On 1 January 2020 immediate charging peaks at 95.0 GW. The
+synchronized start pushes this to 165.4 GW. Random starts bring
+the peak down to about 82 GW, still above the gas breakpoint of
+79.63 GW. The coordinated schedule stays below that breakpoint.
 
 The synchronised OP-22 policy exceeds the gas threshold in every
 scenario. Randomised OP crosses it only in winter 2020 and BRD stays
 below or at the threshold in all four scenarios
 (Table~\ref{tab:thresholds}). Above the nuclear threshold in winter
 2020, BRD spends more hours with a small excess. Its integrated
-excess is 32,935 MWh, compared with 71,028 MWh for OP and 104,406 MWh
+excess is 32,935.5 MWh, compared with 71,028 MWh for OP and 104,406 MWh
 for OP-22.
 
 \begin{table}[!htbp]
@@ -580,7 +606,7 @@ for OP-22.
 2019 Summer & 0.0 & 1.0 & 0.0 & 0 & 70,909 & 0 \\
 2019 Winter & 0.0 & 1.5 & 0.0 & 45,672 & 100,156 & 0 \\
 2020 Summer & 0.0 & 1.0 & 0.0 & 0 & 65,428 & 0 \\
-2020 Winter & 2.0 & 1.5 & 0.0 & 71,028 & 104,406 & 32,935 \\
+2020 Winter & 2.0 & 1.5 & 0.0 & 71,028 & 104,406 & 32,935.5 \\
 \bottomrule
 \end{tabular}
 }
@@ -589,7 +615,10 @@ for OP-22.
 \subsection{Sensitivity to nuclear availability}
 \label{subsec:nuclear_sensitivity}
 
-Figure~\ref{fig:nuclear_sensitivity} shows a monotone decrease of BRD gain versus PC as nuclear availability increases. Quantitatively, the gain drops from about 21.67\% at availability 0.3 to 16.03\% at 0.5, then 7.66\% at 0.6, and reaches approximately zero for 0.9--1.0.
+At the eight availability levels in Figure~\ref{fig:nuclear_sensitivity},
+the winter 2019 advantage of BRD over PC declines from $21.67\%$
+at $\nu=0.3$ to $16.03\%$ at $0.5$, $7.66\%$ at $0.6$ and $0.04\%$
+at $0.9$. The two scores coincide at full availability.
 
 The experiment holds both charging profiles fixed and moves the end
 of the nuclear segment. When nuclear availability is low, charging
@@ -617,7 +646,7 @@ leaves the emission score unchanged.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.76\linewidth]{valley_filling_demo.png}
-\caption{Mean-field valley-filling interpretation.}
+\caption{Aggregate demand after sequential charging updates.}
 \label{fig:valley_filling_demo}
 \end{figure}
 
@@ -643,8 +672,9 @@ bioenergy rate in the cumulative score. To isolate the effect of this
 choice, I hold demand, charging windows and merit order fixed and replace
 each $\gamma_i$ in~\eqref{eq:fco2_piecewise} by $r_i$. Demand beyond
 84,335.1 MW is priced at the final plant's rate as hypothetical backup.
-The plant-rate score is nondecreasing but loses convexity at the entry
-of nuclear generation.
+The plant-rate score is nondecreasing. Its slope drops when nuclear
+generation follows bioenergy and when fuel oil follows coal, so
+convexity fails.
 
 \begin{table}[!ht]
 \centering\small
@@ -692,9 +722,59 @@ backup supply. The two winter PC totals include backup, so their
 magnitudes depend on the extrapolation. Both summer PC totals stay
 within capacity.
 
-The summer reversal identifies which part of the result transfers across
-models. Coordination reduces peaks, while its carbon value depends on
-the marginal segment at both ends of each shift. The four cases in
-\texttt{dispatch\_scores.py} use the same charging profiles as the
-cumulative comparison and check every energy and availability constraint.
+The summer reversal occurs even within installed capacity. Its cause
+is the price of shifting load across the bioenergy segment. In the
+cumulative model every subsequent technology inherits that rate.
+In the plant model a transfer from a nuclear hour to a bioenergy hour
+can increase the score.
+\subsection{Daily comparisons with a fixed fleet}
+To separate the effect of background demand from changes in the
+vehicle sample, we draw 500 of the 3,650 charging records without
+replacement (seed 42). We hold their order, windows and energy
+requests fixed for all 122 daily forecasts. The scaled fleet needs
+112.827 GWh each day. For each score $S$ we compute the daily
+percentage reduction $100(1-S_{\rm BRD}/S_{\rm PC})$ and average
+these percentages within each month.
+
+\begin{table}[!htbp]
+\centering
+\caption{Mean daily reduction relative to immediate charging.
+The final column counts days when BRD lowers the plant score.}
+\label{tab:all-days}
+\begin{tabular}{lrrr}
+\toprule
+Month & Cumulative (\%) & Plant (\%) & Days with lower plant score \\
+\midrule
+January 2019 & 16.62 & 22.36 & 31/31 \\
+June 2019    &  3.55 & 12.25 & 21/30 \\
+January 2020 & 17.54 & 40.21 & 31/31 \\
+June 2020    &  3.43 & $-1.70$ & 19/30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The updates stop after three to eight sweeps. To check the cumulative
+score without solving another fleet problem, take the right derivative
+$g_t$ at the final load in each slot. Applying the supporting inequality
+in Proposition~\ref{prop:valley_opt} to a global minimizer gives
+\[
+ 0\le \Phi(\ell)-\mathrm{OPT}
+ \le c\sum_j\left(\sum_t g_t\ell_j(t)-
+        \min_{x\in\mathcal L_j}\sum_t g_tx(t)\right).
+\]
+Each linear minimum fills available slots in order of increasing $g_t$
+up to the power limit. After multiplication by $\delta/10^6$, the
+computed bound is below $10^{-6}$ tonnes on every date. This test
+applies to the convex score only.
+
+Table~\ref{tab:all-days} shows why the two June examples give an
+incomplete picture of the season. The plant score favors immediate
+charging on both first days of June, yet coordination lowers it on
+40 of the 60 June days. In June 2020 the largest daily increase
+($32.78\%$) exceeds the largest saving ($20.90\%$). The increases
+outweigh the savings in the monthly mean. Neither schedule requires
+backup in June. In January the coordinated schedule wins on every
+date, with backup needed on ten days compared with all 62 days
+for immediate charging. The size of the winter advantage therefore
+depends on the rate assigned to supply beyond installed capacity.
 \end{document}

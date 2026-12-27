@@ -37,6 +37,16 @@ The [load metrics](results/intermediate_metrics.csv) also cover a
 synchronized 22:00 start. [Threshold totals](results/threshold_metrics.csv)
 give hours and energy above the nuclear and gas breakpoints.
 
+## Daily comparisons
+
+The four examples use the first days of January and June. Each case
+takes the records for that date first and fills the remaining places
+in file order from the 2019 charging data. A [daily comparison](results/daily_comparison.csv)
+holds one random sample of 500 records fixed across all 122 forecasts.
+Coordination reduces the cumulative score on every day. It lowers
+the plant-level score on all 62 days in January and 40 of the 60 days
+in June. Neither schedule needs backup supply in June.
+
 ## Reproduction
 
 From the course directory, run the simulation and then score the
@@ -46,6 +56,7 @@ allocates charging within the available zero-rate capacity.
 ```bash
 python smart_charging.py
 python dispatch_scores.py
+python daily_comparison.py
 python centralized_check.py
 latexmk -cd -pdf report/smart_charging_report.tex
 ```
