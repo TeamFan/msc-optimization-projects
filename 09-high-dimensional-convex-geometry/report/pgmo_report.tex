@@ -47,30 +47,44 @@ $n r^{n-1}/R^n$ over $0<r<R$ gives variance $R^2/(n+2)$ in each
 direction. The radii $\sqrt n$ and $\sqrt{n+2}$ respectively give
 unit variance.
 
-The sphere gives the cleanest first model of this phenomenon. Most of its mass lies near an equator, and more generally near the boundary of any set whose measure is neither very small nor very close to one. This is the geometric content behind concentration of measure and L\'evy's spherical isoperimetric inequality. It shifts attention from raw volume estimates to the behavior of Lipschitz observables, neighborhoods, random projections, and typical sections.
+For a point on the sphere of radius $\sqrt n$, the squared distance
+from a fixed equatorial hyperplane has mean one. Chebyshev's
+inequality therefore puts all but $t^{-2}$ of the mass in the band
+of width $t$ on either side of the hyperplane. The relative width
+$t/\sqrt n$ vanishes for fixed $t$. Spherical isoperimetry gives a
+stronger tail estimate and applies to neighborhoods of sets of
+prescribed measure.
 
 The standard normalization is isotropic position. A random vector $X$ is isotropic when
 \[
 \mathbb{E}X=0, \qquad \mathrm{Cov}(X)=I_n.
 \]
-This removes irrelevant affine distortions and fixes the ambient scale. For each unit vector $\theta$, the marginal $\langle X,\theta\rangle$ has mean zero and variance one. Taking the trace gives $\mathbb E |X|^2=n$. Concentration of $|X|$ around $\sqrt n$ requires additional information about the law of $X$. In this form, the main conjectures and theorems can be compared directly across different convex bodies and log-concave measures.
+Every unit direction $\theta$ then gives a centered marginal
+$\langle X,\theta\rangle$ of variance one. Taking the trace gives
+$\mathbb E |X|^2=n$. The fluctuations of the squared radius, however,
+also depend on the covariances of the squared coordinates.
 
-The cube and the sphere also reveal two complementary mechanisms behind concentration. In the cube, concentration comes from independence of coordinates and classical inequalities of Bernstein or Hoeffding type. On the sphere, and more generally in convex settings, concentration is produced by geometry itself. The general theory of log-concave measures can be read as a framework in which these two viewpoints meet.
+For example, $\mathrm{Var}(|X|^2)=2n$ for a standard Gaussian and
+vanishes on the sphere of radius $\sqrt n$. Both laws are isotropic.
+This comparison also gives a lower bound of two on any universal
+constant in the squared-radius inequality for log-concave laws.
 
 \subsection{Consequences of a uniform thin-shell bound}
 
-The three inequalities control different classes of observables. The first two now have dimension-free bounds \cite{KL24,KL25}.
+The thin-shell bound controls the variance of a single quadratic
+observable. Its connection with slicing runs through the isotropic
+constant of a convex body \cite{EK11,KL24,KL25}.
 
 \begin{center}
 \begin{tabularx}{0.98\textwidth}{>{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.2\textwidth}}
 \toprule
-Problem & Formulation in isotropic position & Why it matters \\
+Problem & Formulation in isotropic position & Quantity controlled \\
 \midrule
-Thin-shell problem & For isotropic log-concave $X$, $\mathrm{Var}(|X|^2)\leq Cn$ gives a shell of bounded root mean square width & It measures radial concentration and controls the emergence of Gaussian marginals \\
+Thin shells & $\mathrm{Var}(|X|^2)\leq Cn$ for every isotropic log-concave random vector $X$ & Radial fluctuations \\
 \addlinespace
-Bourgain's slicing problem & Every volume-one convex body has a section through its barycentre with $(n-1)$-dimensional volume bounded below by a universal positive constant & It asks for a dimension-free section estimate in codimension one \\
+Slicing & Every volume-one convex body has a section through its barycentre of $(n-1)$-volume at least $c>0$ & Central section volume \\
 \addlinespace
-KLS conjecture & Whether every isotropic log-concave measure satisfies a dimension-free Poincar\'e or isoperimetric inequality for all sufficiently regular observables & It is the strongest expected form of dimension-free spectral and isoperimetric control \\
+KLS inequality & A dimension-free Poincar\'e bound for isotropic log-concave laws & Variance of general observables \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -88,7 +102,8 @@ through the barycentre. This follows by integrating in parallel slices.
 A uniform thin-shell bound over isotropic log-concave laws controls
 the isotropic constants entering this comparison \cite{EK11}.
 
-The Kannan--Lov\'asz--Simonovits conjecture \cite{KLS95} is stronger than both. In one standard form, it predicts that
+The Kannan--Lov\'asz--Simonovits (KLS) inequality \cite{KLS95}
+controls a larger class of functions. Its Poincar\'e formulation is
 \[
 \mathrm{Var}(f(X))\leq C\,\mathbb{E}|\nabla f(X)|^2
 \]
@@ -153,11 +168,27 @@ This operator is symmetric in $L^2(\mu)$, and the Hessian $\nabla^2\psi$ plays t
 \]
 Since $\psi$ is convex, the first term on the right is nonnegative, so convexity produces direct analytic control.
 
-This viewpoint is then dualized through the negative Sobolev norm $H^{-1}(\mu)$. For a mean-zero function $f$, the norm $\|f\|_{H^{-1}(\mu)}$ measures how large $\int f u\,d\mu$ can be when the Dirichlet energy of $u$ is bounded. For smooth test functions with $\int\partial_i f\,d\mu=0$ for every $i$, the resulting inequality
+For centered $g$, set
+\[
+ \|g\|_{H^{-1}(\mu)}
+ =\sup\left\{\int gu\,d\mu:
+ u\in C_c^\infty(\mathbb R^n),\ \int |\nabla u|^2\,d\mu\le1\right\}.
+\]
+For smooth $f$ with $\int\partial_i f\,d\mu=0$ for each $i$, the
+Bochner identity gives
 \[
 \mathrm{Var}_{\mu}(f)\leq \sum_{i=1}^n \|\partial_i f\|_{H^{-1}(\mu)}^2
 \]
-turns variance estimates into statements about infinitesimal transport and differential structure. Indeed, integration by parts bounds $|\int f L u\,d\mu|$ by the square root of the sum on the right times $\|\nabla^2 u\|_{L^2(\mu)}$, where the matrix norm is Hilbert--Schmidt. Bochner bounds the second factor by $\|Lu\|_2$. Taking the supremum on the dense range of $L$ in the mean-zero subspace gives the inequality. Smooth approximation covers measures with a hard boundary.
+Indeed, integrating by parts and applying the dual norm to each
+derivative gives
+\[
+ \left|\int fLu\,d\mu\right|
+ \le\left(\sum_i\|\partial_i f\|_{H^{-1}(\mu)}^2\right)^{1/2}
+ \left(\int\|\nabla^2u\|_{HS}^2\,d\mu\right)^{1/2}.
+\]
+The second factor is at most $\|Lu\|_2$. Taking the supremum over the
+dense range of $L$ in the mean-zero subspace proves the inequality
+\cite{KL25}. The log-concave version follows by approximation.
 
 \subsection{The thin-shell bound by stochastic localization}
 
@@ -165,13 +196,11 @@ The theorem of Klartag and Lehec \cite[Theorem~1.1]{KL25} states that for every 
 \[
 \mathrm{Var}(|X|^2)\leq Cn.
 \]
-Since $\mathbb E|X|^2=n$, factoring the difference of squares gives
-\[
-\mathbb{E}(|X|-\sqrt n)^2
-=\mathbb E\frac{(|X|^2-n)^2}{(|X|+\sqrt n)^2}
-\leq \frac{\mathrm{Var}(|X|^2)}{n}\leq C.
-\]
-This is the sharp thin-shell bound up to the value of the universal constant. Through the implication from thin shell to slicing \cite{EK11}, it gives a new proof of Bourgain's slicing theorem, which had been established shortly before by Klartag and Lehec using Guan's bound \cite{Gua24,KL24}.
+This bounds the mean square distance of the radius from $\sqrt n$
+as in Section~1. For a Gaussian the variance on the left equals
+$2n$, so the dimension dependence is sharp. The implication from
+thin shells to slicing \cite{EK11} gives another route to the
+slicing result obtained using Guan's bound \cite{Gua24,KL24}.
 
 The proof reduces the problem to an $H^{-1}$ estimate for coordinate functions, namely
 \[
@@ -189,17 +218,39 @@ The next ingredient is a family of localized Gaussian tilts,
 \[
 p_{t,y}(x)=\exp\!\left( y\cdot x-\frac{t|x|^2}{2}-\Lambda_t(y)\right)p(x),
 \]
-where $p$ is the original density and $\Lambda_t$ is the corresponding log-Laplace normalizing factor. These tilted measures remain uniformly log-concave at scale $t$, so the convexity tools remain available along the deformation. Their barycenters and covariance matrices,
+where $p$ is the original density and $\Lambda_t(y)$ is the logarithm
+of the normalizing integral. For $t>0$ the quadratic term supplies
+curvature at least $t$. Differentiating in $y$ gives the mean and
+covariance of the tilted law,
 \[
-a_t(y)=\nabla\Lambda_t(y), \qquad A_t(y)=\nabla^2\Lambda_t(y),
+a_t(y)=\nabla\Lambda_t(y), \qquad A_t(y)=\nabla^2\Lambda_t(y).
 \]
-become the central dynamical quantities.
 
 Klartag and Lehec's parallel coupling \cite{KL25} uses the same Brownian path for different initial tilts. In the stochastic localization framework \cite{Eld13} each path solves
 \[
 \theta_t=\theta_0+w_t+\int_0^t a_s(\theta_s)\,ds,
 \]
-with Brownian driving path $w_t$ in the main application. Along this evolution, the covariance matrices $A_t$ satisfy structural bounds such as $A_t\leq t^{-1}I$. The argument controls how many eigenvalues can be large simultaneously. Quantitative eigenvalue control, combined with estimates on the derivative flow, closes the $H^{-1}$ bound and therefore the thin-shell estimate.
+where $w_t$ is standard Brownian motion. Start at $\theta_0=0$ and
+write $\lambda_1(s)\ge\cdots\ge\lambda_n(s)$ for the eigenvalues of
+$A_s(\theta_s)$. The curvature bound gives $\lambda_i(s)\le 1/s$
+for $s>0$. This estimate alone is nonintegrable at the origin.
+For compactly supported isotropic log-concave laws, the coupling
+estimate at time one and the integrated spectral estimate
+\cite[Corollary~4.10 and Theorem~6.2]{KL25} give
+\[
+ \sum_i\|x_i\|_{H^{-1}(\mu)}^2
+ \le \mathbb E\sum_{i=1}^n
+ \exp\!\left(2\int_0^1\lambda_i(s)\,ds\right)
+ \le Cn.
+\]
+The sum controls the average contribution of the eigenvalues over
+the entire path. For general support, truncate to balls and center
+and rescale to isotropic position. The measures converge weakly.
+The squared dual norm of each coordinate is the supremum over
+smooth compactly supported $u$ of
+$\int(2x_i u-|\nabla u|^2)\,d\mu$ by optimization over scalar
+multiples of $u$. Lower semicontinuity thus passes the bound to the
+limit. Applying the variance inequality to $|x|^2$ gives $4Cn$.
 
 \begin{center}
 \begin{tikzpicture}[
@@ -217,7 +268,7 @@ arrow/.style={-{Latex[length=2.2mm]}, thick}
 \node[box, below=of bochner] (tilts) {tilts and\\Brownian coupling};
 \node[box, below=of gaussian] (shell) {sharp\\thin-shell bound};
 \node[box, below=of shell] (slicing) {slicing theorem};
-\node[align=center, font=\small, below=0.15cm of tilts] (kls) {KLS: general observables};
+\node[align=center, font=\small, below=0.15cm of tilts] (kls) {KLS inequality};
 
 \draw[arrow] (examples) -- (concentration);
 \draw[arrow] (concentration) -- (gaussian);
@@ -236,7 +287,13 @@ isotropic log-concave laws \cite{EK11}.
 
 \section{Radial fluctuations in finite dimensions}
 
-The thin-shell statement can be observed directly by simulation (script \texttt{thin\_shell\_demo.py}). We sample uniformly from three convex bodies put in isotropic position --- the cube $[-\sqrt3,\sqrt3]^n$, the ball of radius $\sqrt{n+2}$, and the regular simplex --- and from an isotropic but non-log-concave measure, the equal mixture of $N(0,s_1^2I_n)$ and $N(0,s_2^2I_n)$ with $s_1^2=0.25$ and $s_2^2=1.75$. With $20\,000$ samples (5\,000 for $n=1000$), the normalized fluctuation $\mathrm{Var}(|X|^2)/n$ is
+We compare the isotropic cube $[-\sqrt3,\sqrt3]^n$, the ball of radius
+$\sqrt{n+2}$ and the regular simplex with a Gaussian scale mixture.
+The mixture selects $N(0,I_n/4)$ or $N(0,7I_n/4)$ with equal probability
+and therefore has covariance $I_n$. We draw 20,000 observations per
+entry, or 5,000 at $n=1000$, with seed zero. For each sample we divide
+the empirical variance of $|X|^2$ (divisor equal to the sample size)
+by $n$.
 
 \begin{center}
 \begin{tabular}{lccccc}
@@ -244,7 +301,7 @@ The thin-shell statement can be observed directly by simulation (script \texttt{
 & $n=10$ & $n=30$ & $n=100$ & $n=300$ & $n=1000$\\
 \midrule
 cube & 0.79 & 0.79 & 0.80 & 0.79 & 0.80\\
-ball & 0.29 & 0.11 & 0.039 & 0.013 & 0.004\\
+ball & 0.285 & 0.114 & 0.039 & 0.013 & 0.004\\
 simplex & 2.68 & 3.32 & 3.77 & 3.88 & 3.95\\
 Gaussian mixture & 8.6 & 20.0 & 59.7 & 171.7 & 563.2\\
 \bottomrule
@@ -269,11 +326,16 @@ $D_n=4m^2/[(m+2)(m+3)]$, which tends to four. For the mixture write
 $X=SG$ with $G$ standard Gaussian independent of $S$.
 Conditional variance gives
 $D_n=2\mathbb E S^4+n\mathrm{Var}(S^2)=25/8+9n/16$.
-Every marginal of this rotation-invariant law has the same two-scale
+The mixture fails log-concavity already on a line through the origin.
+At the radius $r$ where the component densities agree,
+$r^2=n\log(7)/(4-4/7)$. The second derivative of the log density
+along that line equals
+$-(4+4/7)/2+r^2(4-4/7)^2/4$, which is positive in every dimension
+in the table. Every one-dimensional marginal has the same two-scale
 mixture distribution. Figure~\ref{fig:thin-shell} shows one sampled
 direction for each example.
 
-\begin{figure}[h]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{thin_shell.png}
 \caption{Left: $\mathrm{Var}(|X|^2)/n$ as a function of the dimension. Right: histogram of $\langle X,\theta\rangle$ for a random direction $\theta$ in dimension $1000$.}

@@ -17,6 +17,7 @@ Var(|X|^2) grows like n^2.
 
 from __future__ import annotations
 
+import argparse
 import os
 
 import numpy as np
@@ -57,7 +58,9 @@ BODIES = {"cube": cube, "ball": ball, "simplex": simplex, "two-Gaussian mixture"
 
 
 def main() -> None:
-    os.makedirs("results", exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-plot", action="store_true")
+    args = parser.parse_args()
     table = {name: [] for name in BODIES}
     marg = {}
     print(f"{'body':>22s} " + " ".join(f"{'n=' + str(n):>10s}" for n in DIMS) + "   (Var|X|^2 / n)")
@@ -69,8 +72,11 @@ def main() -> None:
             if n == DIMS[-1]:
                 theta = rng.standard_normal(n)
                 marg[name] = X @ (theta / np.linalg.norm(theta))
-        print(f"{name:>22s} " + " ".join(f"{v:10.3f}" for v in table[name]))
+        print(f"{name:>22s} " + " ".join(f"{v:10.5f}" for v in table[name]))
 
+    if args.no_plot:
+        return
+    os.makedirs("results", exist_ok=True)
     import matplotlib
 
     matplotlib.use("Agg")
