@@ -1,9 +1,10 @@
-\paragraph{A finite privacy budget for one changed label.}
+\subsection{A privacy budget for the full transcript}
 \label{sec:labels}
-The preceding noise sweep leaves the neighbouring data sets unspecified.
-For a concrete release problem, take the inputs, landmarks, partition and
-graph as public. Clip responses to $[-3,3]$ and let neighbouring data sets
-differ in one response. This bound leaves both samples unchanged.
+The noise parameter in Figure~\ref{fig:dp-tradeoff} controls the
+size of a perturbation. To bound what an observer can learn from all
+3,000 rounds, we take the inputs, landmarks, partition and graph as
+public. We clip responses to $[-3,3]$ and call two data sets neighbors
+when they differ in one response. Clipping leaves both samples unchanged.
 Initialize at zero and disclose only the broadcasts
 $\chi_i^k=x_i^k+\xi_i^k$, $1\le k\le T=3000$, with independent Laplace
 coordinates of scale $s_{ik}$ for $k\ge2$. The first state is public
@@ -21,7 +22,9 @@ zero outside the owner. At the owner it satisfies
 \]
 Set $d_{ikj}=6\|D_{ij}^k\|_1$. The log likelihood ratio at each step is
 at most $d_{ikj}/s_{ik}$ by the triangle inequality for the Laplace
-density. Multiplying conditional densities proves pure label privacy
+density (Dwork and Roth,
+\href{https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf}{\emph{The Algorithmic Foundations of Differential Privacy}},
+\S\,3.3). Multiplying conditional densities gives pure label privacy
 with budget
 \[
  \varepsilon_{\rm tr}=\max_{i,j}\sum_{k=2}^T d_{ikj}/s_{ik}.
@@ -48,10 +51,10 @@ mean squared coefficient error
  \|\bar x^T_{\rm noiseless}-\alpha^\star\|^2+
  2\sum_{i,k} A_{ik}s_{ik}^2.
 \]
-The initial deterministic bias and variance use the same clipped-data
-minimizer as their target. The state response here propagates messages through the network. The
-privacy recursion conditions on them, which accounts for the different
-transition matrices.
+The first term is the squared bias after $T-1$ updates. The second
+accounts for the propagation of noisy messages through the network.
+In the privacy calculation we instead condition on those messages,
+which explains why the two recursions use different matrices.
 
 For unit budget each site minimizes $\sum_{k=2}^T A_{ik}s_{ik}^2$
 subject to $\sum_{k=2}^T d_{ikj}/s_{ik}\le1$ for every local label $j$.
@@ -64,7 +67,7 @@ $L^3\le (\sum A_ks_k^2)(\sum u_k/s_k)^2\le \sum A_ks_k^2$.
 When $A_k,u_k>0$, equality in the first bound requires
 $s_k=c(u_k/A_k)^{1/3}$. For this profile the least feasible multiplier
 is $c=\max_j\sum_{k=2}^T d_{kj}(A_k/u_k)^{1/3}$, obtained by substituting
-the profile into the constraints. The code transfers weight from a slack active
+the profile into the constraints. The code transfers weight from a label with positive weight and slack in its
 constraint to the most costly one, maximizing $L$ along each segment,
 until the feasible variance and its lower bound differ by at most
 $10^{-7}$ in relative terms.
@@ -86,7 +89,6 @@ $(1000,33,100)$ & 15,351 & 10,429 & 10,202 & 3.972 \\
 \end{tabular}
 \end{table}
 
-\paragraph{One-time perturbation.}
 A different protocol uses independent Laplace noise of scale six on
 each clipped response once. Only one coordinate can change by six.
 All subsequent optimization uses the perturbed responses. For
@@ -98,7 +100,6 @@ mechanism shares noisy labels and permits a centralized solve. A setting
 that prohibits sharing individual responses even after perturbation
 requires a different communication protocol.
 
-\paragraph{Releasing coefficients at a trusted server.}
 If a server already holds the unperturbed data it can release a noisy
 model directly. Write $L_0=G^{-1}K_{nm}^\top$ and let $U$ be orthogonal
 and public. Perturb the coordinates of $U^\top L_0 y$ independently with

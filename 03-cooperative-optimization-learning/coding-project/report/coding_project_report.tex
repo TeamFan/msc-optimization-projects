@@ -57,15 +57,14 @@
 \vspace{0.4em}
 
 \section{Kernel regression with distributed observations}\label{sec:formulation}
-The same quadratic objective can be solved by exchanging estimates
-with neighbours or by sending local updates to a server. The choice
-affects the cost of consensus and the information exposed in each
-message. We first compare peer-to-peer methods, then isolate the effect
-of repeated local steps under client sampling. A final experiment
-asks how the number and type of releases affect accuracy when a
-single response is private.
+What must clients exchange to recover the kernel fit they would
+obtain by pooling their observations? On a network, neighbors can
+exchange coefficients or also track gradients. With a server, clients
+can take several local steps between messages, but only some may
+participate in a given round. We compare both arrangements with the
+pooled solution and then ask what accuracy remains when each message
+must protect an individual response.
 
-\paragraph{Centralized reference model.}
 Let $(x_i,y_i)_{i=1}^n$ denote noisy scalar observations of an unknown one-dimensional function. We use the RBF kernel
 \begin{equation}
     k(x,z)=\exp\bigl(-(x-z)^2\bigr),
@@ -80,12 +79,11 @@ and replace the full kernel expansion by a Nystr\"om approximation over $m$ land
 \end{equation}
 Denote the objective in \eqref{eq:central-objective} by $F$. Since $\nu>0$, its Hessian is positive definite, and the unique minimizer satisfies
 \begin{equation}
-    \bigl(\sigma^2 K_{mm}+K_{nm}^\top K_{nm}+\nu I\bigr)\alpha^\star = K_{nm}^\top y,
+    \bigl(\sigma^2 K_{mm}+K_{nm}^\top K_{nm}+\nu I\bigr)\alpha^\star = K_{nm}^\top y.
     \label{eq:central-linear-system}
 \end{equation}
 This pooled solution supplies the reference coefficients for each experiment.
 
-\paragraph{Evaluation across agents.}
 For the distributed experiments, the first dataset is split over $a$ agents. If agent $i$ stores a local feature matrix $M_i$ and labels $y_i$, then the global objective is written as $F(\alpha)=\sum_{i=1}^a f_i(\alpha)$ with
 \begin{equation}
     f_i(\alpha)=
@@ -148,19 +146,20 @@ gives the corresponding parameters for each method.
 
 \input{tables/table_theory.tex}
 
-\paragraph{Communication along a line.}
-The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean coefficient error of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.8856e-14}. The fixed-step DGD recursion at a consensus point would require
+On the five-agent line (Figure~\ref{fig:line-convergence}), the mean
+distance to the pooled coefficients after 3,000 iterations is
+\num{1.4853e-1} for DGD, \num{8.5918e-4} for gradient tracking,
+\num{4.1365e-6} for dual decomposition and less than
+$2\times 10^{-14}$ for ADMM with $\beta=1$. The fixed-step DGD recursion at a consensus point would require
 $\nabla f_i(x)=0$ for every agent. In general the local minimizers differ.
 For tracking, summing the updates and initializing $g_i^0=\nabla f_i(x_i^0)$
 preserves $\sum_i g_i^k=\sum_i\nabla f_i(x_i^k)$. At consensus and
 stationarity the global gradient then vanishes.
 
-\paragraph{Choice of penalty.}
-After 3,000 iterations the two middle penalties in
-Figure~\ref{fig:admm-beta}, $\beta=1$ and $10$, reach errors below
-$2\times 10^{-14}$. At the extremes, $\beta=0.1$ leaves error 0.00163
-and $\beta=100$ leaves 0.000551. The endpoint distinguishes the
-extremes but gives little information about which middle value to use.
+The penalty sweep in Figure~\ref{fig:admm-beta} gives the same accuracy
+at $\beta=10$, while $\beta=0.1$ and $100$ leave errors of 0.00163
+and 0.000551. To choose between the two middle values, we would need
+to compare the number of rounds to a common tolerance.
 
 \noindent
 \begin{minipage}[t]{0.49\linewidth}
@@ -178,7 +177,6 @@ extremes but gives little information about which middle value to use.
     {\small\textbf{Figure \thefigure.} ADMM penalty sweep.\par}
 \end{minipage}
 
-\paragraph{Effect of network connectivity.}
 In a separate topology comparison (Figure~\ref{fig:graph-topology}),
 the terminal DGD distances are 0.1483 on the line, 0.1377 on the
 small-world graph and 0.0702 on the complete graph. Tracking ends
@@ -193,19 +191,19 @@ Its rate still depends on the graph.
     \label{fig:graph-topology}
 \end{figure}
 
-\paragraph{Message loss on directed networks.}
 In Figure~\ref{fig:failures} directed DGD uses a row-stochastic
-matrix $R$. The asynchronous case drops each incoming nonlocal
-message with probability 0.2, renormalizes the row and activates each
-agent with probability 0.8. Push-sum uses a different graph and
+matrix $R$. To model packet loss and intermittent participation, we
+drop each incoming nonlocal message with probability 0.2,
+renormalize the row and activate each agent with probability 0.8. Push-sum uses a different graph and
 reliable communication. The fixed-graph comparison below separates
 the effect of the weighting rule from the choice of edges.
 
-\paragraph{Scaling of the trajectories.}
-Figure~\ref{fig:scaling-trajectories} holds the budget at 200 DGD
-steps as $m=\lceil\sqrt{n}\rceil$. The number of agents rises from
+We next vary the sample size and hold the budget at 200 DGD steps
+(Figure~\ref{fig:scaling-trajectories}), with $m=\lceil\sqrt{n}\rceil$. The number of agents rises from
 5 to 100, and the step falls from 0.001405 to $8.37\times10^{-6}$.
-The final distances depend on all three choices.
+Each size also uses a fresh set of landmarks. The error after 200
+steps is smallest at $n=1000$ among the five sizes, but these distances
+are measured in different coefficient spaces.
 
 \noindent
 \begin{minipage}[t]{0.49\linewidth}
@@ -213,7 +211,7 @@ The final distances depend on all three choices.
     \includegraphics[width=\linewidth]{part1_failure_and_pushsum.pdf}
 \par\smallskip
     \refstepcounter{figure}\label{fig:failures}
-    {\small\textbf{Figure \thefigure.} Communication failures and push-sum recovery.\par}
+    {\small\textbf{Figure \thefigure.} Communication on directed graphs.\par}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}
     \centering
@@ -223,21 +221,8 @@ The final distances depend on all three choices.
     {\small\textbf{Figure \thefigure.} Scaling trajectories.\par}
 \end{minipage}
 
-\paragraph{Errors at the final iterate.}
-Figure~\ref{fig:scaling-endpoints} compresses the same study into final metrics and runtimes. The final metric improves from \num{1.8296} at $n=100$ to \num{0.9098} at $n=1000$, but then worsens to \num{1.9603}, \num{3.4531}, and \num{2.4861} for $n=3000$, $10000$, and $30000$. The recorded runtime rises from 0.00268 to 0.10237 seconds.
-Each size uses a fresh landmark draw and changes the coefficient
-dimension. Absolute errors across different bases therefore reflect
-both the representation and the fixed iteration limit.
-
-\begin{figure}[!htb]
-    \centering
-    \includegraphics[width=.80\linewidth]{part1_bonus_n_dependency.pdf}
-    \caption{Scaling endpoint statistics.}
-    \label{fig:scaling-endpoints}
-\end{figure}
-
-\FloatBarrier
 \input{tracking}
+\FloatBarrier
 \section{Federated estimation of kernel coefficients}\label{sec:federated}
 \subsection{Effect of local training on the global objective}
 The second dataset has five clients with local samples $(X_c,Y_c)$. The server aggregates their model updates. In FedAvg, client $c$ starts round $t$ from the current server model $\alpha^t$ and performs $E$ local gradient steps on batches of size $B$,
@@ -275,11 +260,9 @@ as well as the work per communication round.
     \caption{Baseline FedAvg experiments.}
     \label{fig:fedavg-mandatory}
 \end{figure}
-\paragraph{FedAvg with full participation.}
 With all five clients and $B=20$, the constant-step objective gap at round 150 falls from \num{2.5923} to \num{8.8405e-2} to \num{5.7480e-4} as $E$ increases from 1 to 5 to 50 (Figure~\ref{fig:fedavg-mandatory}). The diminishing step gives \num{5.5814e-4} at $E=50$. Each comparison fixes communication rounds. Increasing $E$ also increases the number of gradients computed between exchanges.
 
-\paragraph{Sampling clients and mini-batches.}
-With $E=50$ and all five clients, reducing the batch size from 20 to 15 raises the final gap from \num{5.7480e-4} to \num{1.9502e-3}. With three clients at $B=15$ the gap is \num{1.7102e-1} (Figure~\ref{fig:fedavg-extra}). Client sampling and batch sampling both introduce variation, so the full-batch trials below match the client draws across methods.
+With all five clients still participating and $E=50$, reducing the batch size from 20 to 15 raises the final gap from \num{5.7480e-4} to \num{1.9502e-3}. With three clients at $B=15$ the gap is \num{1.7102e-1} (Figure~\ref{fig:fedavg-extra}). Client sampling and batch sampling both introduce variation, so the full-batch trials below match the client draws across methods.
 
 \begin{figure}[!htb]
     \centering
@@ -295,7 +278,6 @@ With $E=50$ and all five clients, reducing the batch size from 20 to 15 raises t
     \label{fig:fedavg-extra}
 \end{figure}
 
-\paragraph{Variance reduction with control variates.}
 SCAFFOLD adjusts the local gradient by the difference between local and global controls,
 \begin{equation}
     \alpha_{c,\ell+1}
@@ -331,7 +313,10 @@ the next experiment pairs both methods on identical full batches.
 \FloatBarrier
 \section{Protecting labels during consensus}\label{sec:dp}
 \subsection{Estimation error from noisy communication}
-On the first dataset each agent broadcasts its current vector plus
+The two preceding comparisons allow recipients to see the transmitted
+vectors. To study the cost of limiting disclosure, we return to the
+first dataset and the peer-to-peer update. Each agent broadcasts its
+current vector plus
 independent Laplace noise of scale $\nu_k$ per coordinate. Following
 the static-consensus construction of Wang and Nedi\'c
 (\href{https://arxiv.org/abs/2202.01113}{arXiv:2202.01113}), the update
@@ -367,7 +352,6 @@ At 3,000 steps $\sum\alpha_k^2/\gamma_k=\num{4.2484e-3}$ and
 $\sum\alpha_k/\nu_k=276.64$ at $\epsilon=1$. Summability alone
 does not specify a privacy budget.
 
-\paragraph{Errors under the baseline protocol.}
 Figure~\ref{fig:dp-tradeoff} compares mean local coefficient errors.
 At the final iteration the baseline error is 0.2051 with no added
 noise and 0.2095, 0.2449 and 2.0064 for $\epsilon=10,1,0.1$.
@@ -393,12 +377,9 @@ and 1.9800. The optimization error is already appreciable in the absence
 of noise, so the terminal distance also reflects incomplete convergence.
 
 \FloatBarrier
-\input{tables/table_results.tex}
-\FloatBarrier
 \input{label_privacy}
 
-\paragraph{Sensitivity to the privacy budget.}
-For a positive privacy budget $\varepsilon$, every feasible scale
+The comparisons also depend on the budget. For $\varepsilon>0$, every feasible scale
 vector for the unit budget maps to a feasible one by division by
 $\varepsilon$. Multiplication gives the inverse map. This bijection
 preserves the minimizer of the variance up to the common factor.
@@ -412,14 +393,20 @@ with $b=0$ because the noiseless solve returns the pooled minimizer.
 The large difference between the protocols at a unit budget thus
 persists under a common tightening of the budget.
 
-\paragraph{Implications for protocol choice.}
-Each comparison controls a different resource. Scaling improves tracking
-after curvature information has been shared. Control variates reduce
-variation across client selections at a fixed number of local steps.
-For private labels, a single release avoids the cumulative sensitivity of repeated
-broadcasts. Its suitability depends on who is permitted to see the labels.
-The privacy bound uses the Laplace likelihood argument of Dwork and
-Roth, \href{https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf}{\emph{The Algorithmic Foundations of Differential Privacy}},
-\S\,3.3.
+\section{Choosing what to exchange}
+On the five-agent line, sharing curvature information once lets
+gradient tracking reach a mean coefficient error below $10^{-5}$ in
+298 rounds. With a server and three participating clients, the
+full-batch comparison isolates variation in which clients contribute. At 50 local
+full-batch steps, SCAFFOLD gives a smaller objective gap than FedAvg
+in all 200 paired trials.
 
+When labels are private, even the choice of what to release changes
+the attainable accuracy. In the five-agent example, optimizing the
+noise on all broadcasts still gives a root mean squared coefficient
+error of 5,732 at unit budget. Perturbing each response once brings
+that error to 4.130, provided that clients can share noisy labels.
+In the coefficient-release protocol studied here, the server must
+see the original responses. The three mechanisms protect different messages
+under the same single-label change.
 \end{document}
