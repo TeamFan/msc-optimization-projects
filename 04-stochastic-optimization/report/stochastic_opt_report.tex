@@ -38,16 +38,16 @@
 \maketitle
 
 \begin{abstract}
-We fit a bias-free multinomial logistic model to MNIST and compare
-three stochastic optimizers. Adagrad reaches 91.5\% validation accuracy
-after two epochs, compared with five for stochastic gradient descent
-(SGD) and six for Adam. To separate the stopping rule from the optimizer,
-we also train on all 60,000 examples for a fixed budget and evaluate
-on the 10,000 official test images. Across ten paired seeds the mean
-accuracy of SGD rises from 92.346\% to 92.618\% when we average the
-second half of its trajectory. The corresponding improvement for Adam
-is 0.069 percentage points. The largest practical effect of averaging
-is a reduction in the sensitivity of SGD to the final batches.
+Which optimizer reaches a target accuracy first, and does the
+advantage persist at a fixed training budget? For multinomial logistic
+regression on MNIST, Adagrad reaches 91.5\% validation accuracy in two
+epochs, compared with five for stochastic gradient descent (SGD) and
+six for Adam. We then refit on all 60,000 training images and compare
+the final weights with an average of the later iterates. We include
+a variance-reduced gradient method at the same cost in example
+gradients. On the 10,000 test images, averaging raises mean SGD
+accuracy from 92.346\% to 92.618\% across ten paired seeds. The gap
+between SGD and Adagrad narrows from 0.349 to 0.056 percentage points.
 \end{abstract}
 
 \section{Multiclass logistic regression on MNIST}
@@ -296,14 +296,6 @@ reached their budgets of 15 or 30 epochs. Selection maximizes the
 terminal validation accuracy over both grids. A coarse winner can
 therefore retain its place even if the same parameters score slightly
 lower during a longer run.
-
-An independent single-precision calculation using the same initializations and permutations reproduces the terminal
-validation count in 135 of the 140 trials. The exceptions occur at
-$\eta=1$ for SGD with $\alpha=0.1$ and $\eta=0.1$ for Adam with the
-four smallest coarse penalties. All five trials score below 89\% in
-both calculations. The winners of both grids and the selected rates
-are unchanged. In the three subsequent runs the training and validation
-counts match in all 110 epochs.
 
 After selection we train each method from a fresh initialization with
 its chosen constant rate, up to 100 epochs. The recorded runs stop
