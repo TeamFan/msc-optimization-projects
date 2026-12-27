@@ -2,9 +2,9 @@
 
 [Read PDF](https://teamfan.github.io/msc-optimization-projects/risk-sensitive-portfolios.pdf) · [GitHub](report/risk_sensitive_portfolio_report.pdf) · [LaTeX](report/risk_sensitive_portfolio_report.tex) · [Policy and growth rates](results/risk_sensitive_sweep.csv)
 
-How does risk sensitivity change the allocation between a safe asset and
-a risky asset in bull, neutral and bear regimes? The monthly safe
-log-return is 0.2%. A nine-point Gauss–Hermite rule approximates the
+An investor observes a bull, neutral or bear regime before allocating
+wealth between a safe and a risky asset. The monthly safe log-return
+is 0.2%. A nine-point Gauss–Hermite rule approximates the
 next regime's risky return. The investor chooses a risky weight between
 0 and 1.5.
 
