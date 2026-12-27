@@ -30,7 +30,6 @@
 \usepackage{tabularx}
 \usepackage{siunitx}
 
-
 % ---------- Hyperlinks & references ----------
 \usepackage[hidelinks]{hyperref}
 \makeatletter
@@ -64,7 +63,7 @@
 
 % ---------- Title ----------
 \title{Augmented Lagrangian Constraint Handling in CMA-ES with Experiments}
-\author{Fangdu REN, Tanguy Villain, Xiangyu LUO}
+\author{Fangdu Ren, Tanguy Villain, Xiangyu Luo}
 \date{}
 \clubpenalty=10000
 \widowpenalty=10000
@@ -92,12 +91,12 @@ feasibility in all five runs.
 \tableofcontents
 \newpage
 
-\section{Augmented Lagrangian Method}\label{sec:al}
+\section{The augmented Lagrangian for constrained optimization}\label{sec:al}
 A quadratic penalty charges for the squared size of a violation. A multiplier can
 also offset the objective's slope at an active boundary. The distinction
 matters when constraints differ in scale or have unequal one-sided slopes.
 
-\subsection{Constrained problem and feasibility measures}\label{subsec:al-setting}
+\subsection{Measuring violations of the constraints}\label{subsec:al-setting}
 We consider constrained optimization problems of the form
 \begin{equation}
 \label{eq:constrained-problem}
@@ -135,7 +134,7 @@ leaves the feasible set unchanged and multiplies its contribution to
 $V^2$ by $a^2$. A quadratic penalty on that constraint must therefore
 use a coefficient divided by $a^2$ to preserve the same merit function.
 
-\subsection{Standard Lagrangian and penalty methods}\label{subsec:al-lag-pen}
+\subsection{Quadratic penalties in constrained optimization}\label{subsec:al-lag-pen}
 The \emph{standard Lagrangian} associated with~\eqref{eq:constrained-problem} is
 \begin{equation}
 \label{eq:lagrangian}
@@ -177,7 +176,7 @@ The main practical drawback of penalty methods is that they involve \emph{tuning
 
 These considerations motivate the augmented Lagrangian method, which combines multiplier information with moderated quadratic penalties to obtain stronger feasibility control without requiring extreme penalty growth.\cite{NocedalWright}
 
-\subsection{Augmented Lagrangian method}\label{subsec:al-method}
+\subsection{The method of multipliers}\label{subsec:al-method}
 The augmented Lagrangian (AL) method---also known as the \emph{method of multipliers}---combines the Lagrangian idea with a quadratic penalty to achieve both feasibility pressure and meaningful multiplier estimates.\cite{NocedalWright}
 For equality constraints $h(\bm{x})=\bm{0}$, the classical augmented Lagrangian reads
 \begin{equation}
@@ -246,12 +245,12 @@ Augmented Lagrangian methods are typically implemented with an outer loop on $(\
 The key practical feature is that $\bm{\rho}$ is increased only when needed; ideally, multipliers approach KKT values while penalty coefficients remain moderate, preventing ill-conditioning.\cite{NocedalWright}
 In black-box settings, the inner minimization can be carried out by any suitable unconstrained optimizer, and the outer updates are driven by the constraint values observed at the current incumbent iterate.
 
-\subsection{Why augmentation matters}\label{subsec:al-limitations}
-Having introduced the standard Lagrangian and penalty formulations as well as the augmented Lagrangian construction, we now use simple examples to clarify why augmentation is often necessary in practice. The standard Lagrangian and simple penalty approaches highlight complementary weaknesses that become acute in nonconvex black-box settings. A typical Lagrangian dual-ascent scheme alternates between approximately minimizing $\mathcal{L}(\bm{x},\bm{\lambda},\bm{\nu})$ and updating multipliers based on constraint violations. Such updates can oscillate around the feasible set and provide weak feasibility pressure when multipliers are far from their KKT values. Penalty methods enforce feasibility more directly, but quadratic penalties often require large coefficients that create narrow valleys around the constraint manifold and make the inner minimization progressively harder; linear penalties avoid this ill-conditioning at the expense of non-smoothness and still require coefficients comparable to unknown optimal multipliers.\cite{NocedalWright,DufosseHansen} Finally, in nonconvex problems, objective reduction can be dominated by attractive infeasible basins, so progress in $f$ alone is not a reliable indicator of progress toward a feasible solution.
+\subsection{The effect of augmentation on dual ascent}\label{subsec:al-limitations}
+Dual ascent alternates between minimizing the Lagrangian at a fixed multiplier and updating that multiplier from the constraint violation. When a small multiplier change switches the inner minimum between two wells, the iterates can cross the feasible set repeatedly. A quadratic term can stabilize the minimization. A large coefficient also makes the inner problem poorly conditioned near a narrow feasible valley \cite{NocedalWright,DufosseHansen}.
 
-To illustrate these behaviors in a controlled setting, we consider two low-dimensional equality-constrained problems and compare a basic dual-ascent Lagrangian scheme with an augmented Lagrangian method.
+We compare the two updates on a convex quadratic and a double well. For each example we measure feasibility and stationarity at the same iterate.
 
-\subsubsection{Case A: convex quadratic program}\label{subsubsec:case-a}
+\subsubsection{A convex quadratic program (case A)}\label{subsubsec:case-a}
 We consider the equality-constrained quadratic program
 \begin{equation}
   \label{eq:case-a}
@@ -303,7 +302,7 @@ evaluations, compared with 122 for the one-step method.
   \end{tabular}
 \end{table}
 
-\subsubsection{Case B: nonconvex double-well objective}\label{subsubsec:case-b}
+\subsubsection{A nonconvex double well (case B)}\label{subsubsec:case-b}
 We consider the equality-constrained nonconvex problem
 \begin{equation}
   \label{eq:case-b}
@@ -364,7 +363,7 @@ minimum at zero (\cref{fig:case-b-slice}).
 \end{figure}
 
 \FloatBarrier
-\subsubsection{Work at a common accuracy target}
+\subsubsection{Computational work at a common accuracy target}
 \label{sec:work}
 The two trajectories use method-specific stopping rules. In particular, a
 small primal step can result from a small step size. At the final points of
@@ -411,7 +410,7 @@ therefore address the normal component while the tangential error
 continues to decay at its own rate.
 
 \FloatBarrier
-\subsection{Adaptive Updates \& Search Guidance}
+\subsection{Adapting penalties during evolutionary search}
 
 A static penalty method optimizes
 $f(x)+\rho\sum_i \max(0,g_i(x))^2$ with a fixed $\rho>0$.
@@ -423,9 +422,11 @@ The adaptive AL mechanism addresses this trade-off by separately adapting
 (i) multipliers $\lambda$, which set the directional pressure toward feasibility,
 and (ii) penalties $\omega$, which control the curvature and conditioning of the penalized landscape.
 
-Adapting the multipliers is crucial because $\lambda$ provides a first-order steering term in the ranking function.
-In the active branch of $h(x, \lambda, \omega)$, the constraint contribution $\lambda_i g_i(x)$ induces a selection gradient aligned with $\nabla g_i$ when $g_i(x)>0$.
-At a smooth constrained optimum $x_{\mathrm{opt}}$ satisfying LICQ, there exists $\lambda_{\mathrm{opt}}\ge 0$ such that
+Consider one differentiable constraint $g(x)\le0$. A nonnegative
+multiplier adds a term $\lambda\nabla g(x)$ to the gradient on the
+active branch. At a smooth constrained optimum $x_{\mathrm{opt}}$
+satisfying LICQ there is a multiplier $\lambda_{\mathrm{opt}}\ge 0$
+with $\lambda_{\mathrm{opt}}g(x_{\mathrm{opt}})=0$ and
 \[
 \nabla f(x_{\mathrm{opt}})
 +\lambda_{\mathrm{opt}}\,\nabla g(x_{\mathrm{opt}})=0,
@@ -439,42 +440,43 @@ and the augmented Lagrangian satisfies
 =0,
 \quad \forall\,\omega>0.
 \end{equation}
-This identity highlights the advantage over pure penalty methods:
-once $\lambda_t$ approaches $\lambda_{\mathrm{opt}}$, feasibility can be enforced
-without requiring $\omega\to\infty$.
+Complementarity gives the last equality. Thus the KKT point is
+stationary for every finite positive penalty at the optimal multiplier.
+Whether the point minimizes the inner problem also depends on curvature,
+as the double well illustrates.
 
 \begin{table}[!htbp]
   \centering
-  \caption{Static penalty vs.\ augmented Lagrangian.}
+  \caption{Effect of the constraint terms on evolutionary search.}
   \label{tab:comparison}
   \begin{tabularx}{\linewidth}{@{} l X X @{}}
     \toprule
     {Feature} & {Static penalty} & {Augmented Lagrangian} \\
     \midrule
     Mechanism &
-    Optimize a penalized objective \(f(\bm{x})+\rho\,\norm{\pos{g(\bm{x})}}_2^2\) with fixed \(\rho\). &
+    Minimize \(f+\rho\,\norm{\pos{g}}_2^2\) at a fixed penalty \(\rho\). &
     Rank candidates by \(h(\bm{x},\bm{\gamma},\bm{\omega})\) and adapt \((\bm{\gamma},\bm{\omega})\) online. \\
     \addlinespace
     Advantages &
     Minimal state and simple implementation. &
-    Enforces feasibility without requiring \(\omega\to\infty\) and reduces tuning sensitivity. \\
+    The multiplier can offset the objective slope at a finite penalty. \\
     \addlinespace
     Limitations &
-    Highly sensitive to \(\rho\): too small yields infeasible optima, too large yields stiff landscapes. &
+    A small \(\rho\) can favor violations. A large \(\rho\) can impair conditioning. &
     Additional state variables and update logic for multipliers and penalties. \\
     \addlinespace
-    Effect on step-size &
+    Step-size adaptation &
     Large \(\rho\) can induce step-size collapse near the boundary. &
-    Penalties are increased only when needed, helping preserve stable covariance adaptation. \\
+    Penalty updates can change the ranking and hence the selected steps. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\section{AL-CMA-ES Algorithm}\label{sec:al-cma-es}
+\section{Constraint handling in CMA-ES}\label{sec:al-cma-es}
 
-In this section, we adopt the notation used in the AL-CMA-ES literature~\cite{ArnoldPorter2015,Atamna2016}: the Lagrange multiplier is denoted by $\gamma$ (corresponding to $\lambda$ in \cref{sec:al}) and the penalty coefficient by $\omega$ (corresponding to $\rho$ in \cref{sec:al}).
+Following \cite{ArnoldPorter2015,Atamna2016}, we write the multipliers as $\gamma$ and the penalty coefficients as $\omega$. This leaves $\lambda$ for the population size in CMA-ES.
 
-\subsection{Integration of the Augmented Lagrangian}
+\subsection{Ranking offspring by the augmented Lagrangian}
 
 CMA-ES ranks sampled offspring by objective value. With augmented
 Lagrangian constraint handling the ranking uses the merit function
@@ -483,29 +485,29 @@ Lagrangian constraint handling the ranking uses the merit function
 h(x, \gamma, \omega) = f(x) + \sum^m_{i=1} \varphi(g_i(x), \gamma^i, \omega^i)
 \end{equation}
 where
-$$
-\varphi(g_i(x), \gamma^i, \omega^i) =
+\[
+\varphi(g,\gamma,\omega)=
 \begin{cases}
-    \gamma^i g_i(x) + \frac{\omega^i}{2}g_i(x) ^2 \quad \text{ if } \gamma^i + \omega^i g_i(x) \ge 0 \\
-    -\frac{(\gamma^i)^2}{2 \omega^i} \qquad \qquad \quad \qquad\text{otherwise}
+ \gamma g+\frac{\omega}{2}g^2, & \gamma+\omega g\ge 0,\\[2pt]
+ -\dfrac{\gamma^2}{2\omega}, & \gamma+\omega g<0.
 \end{cases}
-$$
+\]
+Here $g$ is a scalar constraint value, $\gamma\ge0$ and $\omega>0$.
 
-\paragraph{Update of the mean, step size and covariance matrix}
-We then update the mean based on the ranking obtained with the usual weighted average, and the step size and covariance matrix with the standard CMA updates.
+\paragraph{Updating the search distribution.}
+The new mean is a weighted average of the best-ranked offspring. CMA-ES adapts the step size and covariance matrix from the selected steps.
 
-
-\paragraph{Update of the Lagrange multiplier} To update $\gamma$, we use a gradient ascent step:
+\paragraph{Projected multiplier update.} The residual at the new mean determines the update
 \begin{equation}
 \label{eq:al-cmaes-gamma}
-\gamma^i_{t+1} = \max (0, \gamma_t^i + \frac{\omega_t^i}{d_\gamma} g_i (m_{t+1}))
+\gamma^i_{t+1} = \max\left\{0, \gamma_t^i + \frac{\omega_t^i}{d_\gamma}g_i(m_{t+1})\right\}.
 \end{equation}
 For an exact minimizer of the Lagrangian at fixed multipliers, the
 constraint vector is a supergradient of the concave dual function.
 Here $m_{t+1}$ is a recombined search point. Its violation provides an
 approximate direction. Projection keeps inequality multipliers nonnegative.
 
-\paragraph{Update of the penalty term} The reference update uses two multiplicative factors.
+\paragraph{Penalty adjustment.} The reference update uses two multiplicative factors.
 \begin{equation}
 \label{eq:al-cmaes-omega}
 \omega^i_{t+1} =
@@ -514,16 +516,17 @@ approximate direction. Projection keeps inequality multipliers nonnegative.
     \omega_t^i \chi^{-1/d_\omega} \quad \text{ otherwise}
 \end{cases}
 \end{equation}
-where $\chi = 2^{1/n}$ and $d_\omega$ are some given constants.
+where $\chi=2^{1/n}$ and $d_\omega>0$ controls the size of the adjustment.
 
 The following tests describe the penalty rule studied in
 \cite{ArnoldPorter2015,Atamna2016} for a single constraint.
 
-\paragraph{Condition 1}
-$$
+\paragraph{Condition 1 (change in merit).}
+The first test compares the constraint residual with the change in $h$,
+\[
 \omega_t g(m_{t+1})^2 <
-k_1\,\dfrac{|h(m_{t+1},\gamma_t,\omega_t)-h(m_t,\gamma_t,\omega_t)|}{n}
-$$
+k_1\,\dfrac{|h(m_{t+1},\gamma_t,\omega_t)-h(m_t,\gamma_t,\omega_t)|}{n}.
+\]
 Before projection, a multiplier step changes the linear constraint
 term at the new mean by $\omega_t g(m_{t+1})^2/d_\gamma$. The test
 compares this scale with the merit change due to moving the mean,
@@ -537,10 +540,11 @@ increase. The factor $n$ normalizes the comparison by dimension.
     \label{fig:condition1}
 \end{figure}
 
-\paragraph{Condition 2}
-$$
-k_2\,|g_i(m_{t+1})-g_i(m_t)|<|g_i(m_{t+1})|
-$$
+\paragraph{Condition 2 (slow progress toward the boundary).}
+The second test is
+\[
+k_2\,|g(m_{t+1})-g(m_t)|<|g(m_{t+1})|.
+\]
 The test detects small movement in the constraint relative to the
 remaining residual. For an infeasible mean that stays near a stationary
 point of the current merit function, increasing the penalty gives the
@@ -589,7 +593,7 @@ a diagnostic to compare with progress toward feasibility.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Surrogate-assisted augmented Lagrangian variant}\label{subsec:surrogate-al}
+\subsection{An affine surrogate for a nonsmooth constraint}\label{subsec:surrogate-al}
 For a kinked inequality the relation between the multiplier and
 the local objective slope may differ on the two sides of the boundary.
 A surrogate trades some local accuracy for a more stable direction
@@ -628,7 +632,7 @@ vanishes. Monitoring the true violation protects against both effects. On this p
 reparameterization is also possible, as shown in
 \cref{subsubsec:exp-nonsmooth}.
 
-\subsection{What the convergence result requires}
+\subsection{Conditions for almost sure linear convergence}
 
 \cite{Atamna2017} analyze the convergence of an augmented-Lagrangian evolution strategy
 under multiple active linear inequality constraints using a Markov-chain framework.
@@ -666,7 +670,6 @@ while still being large enough to prevent stagnation;
 their multiplicative update is designed to keep $\omega$ away from extreme values
 by reacting to observable progress ratios in $h$ and $g$.
 
-
 The recurrence and integrability assumptions concern the normalized
 stochastic process. A line in a finite semilog plot is evidence about that
 sample path. To establish the theorem for another algorithm one must
@@ -676,7 +679,7 @@ archive introduces a further state variable.
 
 \section{Numerical experiments}
 
-\subsection{Experimental Setup}\label{subsec:exp-setup}
+\subsection{Experimental design}\label{subsec:exp-setup}
 The comparison uses five runs per method with seeds 42--46. Within
 each problem the initial mean, scale and dimension are shared. The
 evaluation count is the number of offspring passed to the evolutionary
@@ -685,7 +688,7 @@ nominal budget. For example, 10,008 evaluations correspond to 1,251
 populations of eight. Mean evaluations for adaptation, diagnostic calls
 and regression work are outside this count.
 
-\paragraph{Endpoints and trajectories.}
+\paragraph{Performance measures across runs.}
 The fixed objectives (unconstrained, death penalty and static penalty)
 return the best sampled point. With an adaptive penalty or AL, the
 ranking function changes over time and the reported endpoint is the
@@ -723,7 +726,7 @@ library strategy as a whole (\texttt{alcmaes\_comparison.py}).
   \end{tabular}
 \end{table}
 \FloatBarrier
-\subsection{Convergence Behavior of AL-CMA-ES}
+\subsection{Convergence of AL-CMA-ES}
 
 We first examine the intrinsic convergence behavior of AL-CMA-ES,
 focusing on the evolution of the distance to the constrained optimum,
@@ -768,8 +771,7 @@ function even as the step size keeps shrinking.
     \label{fig:step}
 \end{figure}
 
-
-\paragraph{Adaptation and initial conditions.}
+\paragraph{Dependence on the initial distribution.}
 The experiments of Atamna et al.~\cite{Atamna2017} vary the number
 of active linear constraints and the initial penalty on ten-dimensional
 quadratics. Initial penalties far from the subsequent operating range
@@ -777,11 +779,11 @@ lengthen the transient. The single trajectory here illustrates that
 transient for one initial condition. Comparing across seeds and
 constraint geometries requires the following benchmarks.
 
-\subsection{Performance comparisons across three scenarios}\label{subsec:exp-comparison}
+\subsection{Performance across constraint geometries}\label{subsec:exp-comparison}
 The three examples isolate the effects of an active linear constraint,
 anisotropic curvature and a change in the constraint slope at the optimum.
 
-\subsubsection{Linear constraint benchmark}\label{subsubsec:exp-linear}
+\subsubsection{A sphere with a linear constraint}\label{subsubsec:exp-linear}
 We first consider a smooth objective with a single linear inequality constraint:
 \begin{equation}
 \label{eq:baseline-sphere}
@@ -830,7 +832,6 @@ To separate objective progress from feasibility enforcement, \cref{fig:exp-linea
   \caption{Linear constraint: constraint violation.}
   \label{fig:exp-linear-feasibility}
 \end{figure}
-
 
 \begin{table}[!htbp]
   \centering
@@ -883,7 +884,7 @@ To connect these outcomes to the internal state of the augmented Lagrangian mech
 \end{figure}
 
 \FloatBarrier
-\subsubsection{Ill-conditioned ellipsoid benchmark}\label{subsubsec:exp-ill}
+\subsubsection{An ill-conditioned ellipsoid}\label{subsubsec:exp-ill}
 We next consider a single-constraint problem with a severely ill-conditioned objective. The objective is a convex ellipsoid with condition number $10^6$:
 \begin{equation}
   \label{eq:ill-ellipsoid}
@@ -933,7 +934,7 @@ work after the search reaches the active boundary.
   \label{fig:exp-ill-internal}
 \end{figure}
 \FloatBarrier
-\subsubsection{Non-smooth constraint benchmark}\label{subsubsec:exp-nonsmooth}
+\subsubsection{A constraint with a change in slope}\label{subsubsec:exp-nonsmooth}
 The last scenario introduces a non-smooth inequality constraint with a gradient discontinuity at the boundary. The objective is a shifted sphere whose unconstrained minimizer lies in the infeasible region, while feasibility requires crossing a kink:
 \begin{equation}
   \label{eq:nonsmooth}
