@@ -14,21 +14,23 @@
 \setlength{\parskip}{0.5em}
 \renewcommand{\arraystretch}{1.12}
 
-\title{PGMO Invited Course Report}
-\author{Xiangyu LUO}
-\date{April 2026}
+\title{Radial Concentration of Log-Concave Measures}
+\author{Xiangyu Luo}
+\date{\large PGMO Invited Course, April 2026}
 
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
 \AddToHook{cmd/bibitem/before}{\interlinepenalty=10000}
+\usepackage[hidelinks]{hyperref}
 \begin{document}
 \maketitle
 
 \section{Radial concentration in isotropic position}
 
-How tightly does a random point in a convex body concentrate around
-a sphere? The thin-shell problem quantifies fluctuations of its radius.
+For a uniform point in an isotropic convex body, the mean squared
+distance from the origin equals the dimension. The thin-shell problem
+asks how tightly the radius concentrates around its typical value.
 Bourgain's slicing problem asks how large a hyperplane section must be.
 The Kannan--Lov\'asz--Simonovits (KLS) conjecture compares the cost of
 separating the mass by a general cut with the cost of a hyperplane cut.
@@ -55,7 +57,7 @@ This removes irrelevant affine distortions and fixes the ambient scale. For each
 
 The cube and the sphere also reveal two complementary mechanisms behind concentration. In the cube, concentration comes from independence of coordinates and classical inequalities of Bernstein or Hoeffding type. On the sphere, and more generally in convex settings, concentration is produced by geometry itself. The general theory of log-concave measures can be read as a framework in which these two viewpoints meet.
 
-\subsection{Thin-Shell, Slicing, and KLS}
+\subsection{Consequences of a uniform thin-shell bound}
 
 The three inequalities control different classes of observables. The first two now have dimension-free bounds \cite{KL24,KL25}.
 
@@ -93,9 +95,9 @@ The Kannan--Lov\'asz--Simonovits conjecture \cite{KLS95} is stronger than both. 
 for every sufficiently regular observable $f$ under an isotropic log-concave law. Taking $f(x)=|x|^2$ gives $\mathbb E|\nabla f(X)|^2=4n$,
 so the Poincaré inequality immediately implies a thin-shell estimate. The reverse direction would require control of a much wider class of observables.
 
-\section{Main Methods and Main Theorem}
+\section{A variance bound for the squared radius}
 
-\paragraph{From radii to marginals.}
+\paragraph{Normal approximation of random projections.}
 
 Let $\Theta$ be uniform on the unit sphere, independent of an isotropic
 $X$ in dimension $n$. By rotational symmetry,
@@ -123,11 +125,21 @@ moment bound gives $\mathrm{Var}(|X|^2)=\sum_i(\mathbb E X_i^4-1)=O(n)$.
 The simplex provides a dependent example, and the two-scale mixture below
 shows how a random scale shared by all coordinates can prevent concentration.
 
-\subsection{Log-Concavity and the Bochner Framework}
+\subsection{The Bochner identity for log-concave measures}
 
-The natural class for the general theory is the class of log-concave measures. A density $\rho$ is log-concave when $-\log\rho$ is convex on its support. This includes uniform measures on convex bodies and Gaussian measures, and it is stable under the operations that matter most in geometry and probability: projections, linear images, convolutions, and weak limits. The Pr\'ekopa--Leindler inequality is the key tool behind this stability, and it plays the role of a functional Brunn--Minkowski inequality.
+A probability density $\rho=e^{-\psi}$ is log-concave if $\psi$ is convex,
+allowing $\psi=+\infty$ outside its domain. Uniform measures on convex
+bodies and Gaussian laws both belong to this class. The Pr\'ekopa--Leindler
+inequality gives log-concavity of marginals and convolutions. The class
+of log-concave measures is closed under weak limits, which may be
+supported on a lower-dimensional subspace.
 
-Log-concavity already gives strong one-dimensional information. An isotropic log-concave random variable has a density bounded below near the origin and exponential decay at infinity, and its moments satisfy reverse H\"older-type comparisons. These facts imply, for instance, that central hyperplane sections of an isotropic convex body are comparable up to universal constants. The background geometry is therefore already highly constrained before the sharp thin-shell bound enters.
+For a one-dimensional isotropic log-concave law the density at the
+origin lies between universal positive constants. Applied to the
+marginal in a given direction, this estimate compares the central
+section perpendicular to that direction with the volume of the body.
+A uniform bound on the variance of the radius requires information
+about dependence across coordinates.
 
 For the integrated Bochner identity, take a smooth convex potential $\psi$ on $\mathbb R^n$ and smooth compactly supported test functions. Writing the density as $d\mu=e^{-\psi(x)}dx$, one introduces the weighted operator
 \[
@@ -147,15 +159,17 @@ This viewpoint is then dualized through the negative Sobolev norm $H^{-1}(\mu)$.
 \]
 turns variance estimates into statements about infinitesimal transport and differential structure. Indeed, integration by parts bounds $|\int f L u\,d\mu|$ by the square root of the sum on the right times $\|\nabla^2 u\|_{L^2(\mu)}$, where the matrix norm is Hilbert--Schmidt. Bochner bounds the second factor by $\|Lu\|_2$. Taking the supremum on the dense range of $L$ in the mean-zero subspace gives the inequality. Smooth approximation covers measures with a hard boundary.
 
-\subsection{Transport, Gaussian Tilts, and Brownian Coupling}
+\subsection{The thin-shell bound by stochastic localization}
 
-The recent main theorem of Klartag and Lehec \cite[Theorem~1.1]{KL25} states that for every isotropic log-concave random vector $X$ in $\mathbb{R}^n$,
+The theorem of Klartag and Lehec \cite[Theorem~1.1]{KL25} states that for every isotropic log-concave random vector $X$ in $\mathbb{R}^n$,
 \[
 \mathrm{Var}(|X|^2)\leq Cn.
 \]
-Consequently,
+Since $\mathbb E|X|^2=n$, factoring the difference of squares gives
 \[
-\mathbb{E}(|X|-\sqrt{n})^2\leq C.
+\mathbb{E}(|X|-\sqrt n)^2
+=\mathbb E\frac{(|X|^2-n)^2}{(|X|+\sqrt n)^2}
+\leq \frac{\mathrm{Var}(|X|^2)}{n}\leq C.
 \]
 This is the sharp thin-shell bound up to the value of the universal constant. Through the implication from thin shell to slicing \cite{EK11}, it gives a new proof of Bourgain's slicing theorem, which had been established shortly before by Klartag and Lehec using Guan's bound \cite{Gua24,KL24}.
 
@@ -220,7 +234,7 @@ controls relative radial fluctuations, which enter the marginal central
 limit theorem. The slicing implication uses a uniform estimate over
 isotropic log-concave laws \cite{EK11}.
 
-\section{Finite-dimensional checks}
+\section{Radial fluctuations in finite dimensions}
 
 The thin-shell statement can be observed directly by simulation (script \texttt{thin\_shell\_demo.py}). We sample uniformly from three convex bodies put in isotropic position --- the cube $[-\sqrt3,\sqrt3]^n$, the ball of radius $\sqrt{n+2}$, and the regular simplex --- and from an isotropic but non-log-concave measure, the equal mixture of $N(0,s_1^2I_n)$ and $N(0,s_2^2I_n)$ with $s_1^2=0.25$ and $s_2^2=1.75$. With $20\,000$ samples (5\,000 for $n=1000$), the normalized fluctuation $\mathrm{Var}(|X|^2)/n$ is
 

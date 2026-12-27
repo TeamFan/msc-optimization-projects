@@ -2,10 +2,10 @@
 
 [Read PDF](https://teamfan.github.io/msc-optimization-projects/convex-geometry.pdf) · [GitHub](report/pgmo_report.pdf) · [LaTeX](report/pgmo_report.tex) · [Simulation](thin_shell_demo.py)
 
-How tightly does the length of an isotropic random vector concentrate
-around √n? The PGMO course report connects the thin-shell problem to
-Bourgain's slicing problem and the KLS conjecture. It discusses the
-bound Var(‖X‖²) ≤ Cn for isotropic log-concave vectors in
+For an isotropic random vector in dimension n, E‖X‖² = n. The thin-shell
+problem concerns fluctuations of ‖X‖ around √n. The PGMO course report
+relates this problem to slicing and the KLS conjecture using the bound
+Var(‖X‖²) ≤ Cn for isotropic log-concave vectors in
 [Klartag and Lehec, *Thin-shell bounds via parallel coupling*](https://arxiv.org/abs/2507.15495).
 
 ## Numerical illustration
