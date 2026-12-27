@@ -78,12 +78,12 @@ and replace the full kernel expansion by a Nystr\"om approximation over $m$ land
     + \frac{\nu}{2}\lVert \alpha\rVert_2^2.
     \label{eq:central-objective}
 \end{equation}
-Since \eqref{eq:central-objective} is quadratic, the centralized optimizer is the solution of
+Denote the objective in \eqref{eq:central-objective} by $F$. Since $\nu>0$, its Hessian is positive definite, and the unique minimizer satisfies
 \begin{equation}
     \bigl(\sigma^2 K_{mm}+K_{nm}^\top K_{nm}+\nu I\bigr)\alpha^\star = K_{nm}^\top y,
     \label{eq:central-linear-system}
 \end{equation}
-which is exactly the linear system solved in the centralized reference computation.
+This pooled solution supplies the reference coefficients for each experiment.
 
 \paragraph{Evaluation across agents.}
 For the distributed experiments, the first dataset is split over $a$ agents. If agent $i$ stores a local feature matrix $M_i$ and labels $y_i$, then the global objective is written as $F(\alpha)=\sum_{i=1}^a f_i(\alpha)$ with
@@ -99,7 +99,12 @@ where the Hessian is constant,
 \begin{equation}
     H_i = \nabla^2 f_i(\alpha)=\frac{\sigma^2}{a}K_{mm}+M_i^\top M_i+\frac{\nu}{a}I,
 \end{equation}
-so each $f_i$ is $L_i$-smooth and $\mu_i$-strongly convex with $L_i=\lambda_{\max}(H_i)$ and $\mu_i=\lambda_{\min}(H_i)$. The implementation uses $L_{\max}=\max_i L_i\approx\num{112.73}$ and $\mu_{\min}=\min_i \mu_i\approx\num{0.2000}$ for the baseline Part~I setting. Mean optimality gaps $\frac{1}{a}\sum_i\lVert \alpha_i^t-\alpha^\star\rVert_2$ are reported in Parts~I and~III, whereas Part~II uses the objective error $F(\alpha_t)-F(\alpha^\star)$.
+so each $f_i$ is $L_i$-smooth and $\mu_i$-strongly convex with $L_i=\lambda_{\max}(H_i)$ and $\mu_i=\lambda_{\min}(H_i)$. On the five-agent line, $L_{\max}=\max_i L_i\approx\num{112.73}$ and $\mu_{\min}=\min_i \mu_i\approx\num{0.2000}$. We measure local errors by the mean distance $a^{-1}\sum_i\lVert \alpha_i^t-\alpha^\star\rVert_2$. For a common server iterate, the objective gap has the exact form
+\[
+ F(\alpha_t)-F(\alpha^\star)=\tfrac12(\alpha_t-\alpha^\star)^\top
+ \Bigl(\sum_i H_i\Bigr)(\alpha_t-\alpha^\star),
+\]
+since the pooled gradient vanishes at $\alpha^\star$. This metric weights directions according to their curvature.
 
 The baseline configuration used throughout most of the report is $(n,m,a)=(100,10,5)$ with $\sigma=0.5$, $\nu=1$, and seed $42$ with deterministic offsets for
 the individual experiments. The matched client experiment varies the
@@ -121,11 +126,7 @@ seed over 200 consecutive integers. The second dataset uses five fixed client bl
     \label{fig:preview-reconstruction}
 \end{figure}
 
-The curves in Figure~\ref{fig:preview-reconstruction} use the mean
-of the fitted coefficient vectors on a common 250-point grid.
-Although the reconstructed functions are visually close, the individual
-agents need not agree on their coefficients. The mean of the individual
-distances captures this disagreement.
+Figure~\ref{fig:preview-reconstruction} uses the mean coefficients on a 250-point grid. Averaging can conceal errors of opposite sign at individual agents. The mean of their distances retains those errors.
 
 \section{Optimization over a communication network}\label{sec:distributed}
 \subsection{Convergence on different network topologies}
@@ -138,7 +139,7 @@ while gradient tracking augments this recursion with a tracker $g_i^k$,
     x_i^{k+1} &= \sum_j w_{ij}x_j^k-\eta g_i^k,\\
     g_i^{k+1} &= \sum_j w_{ij}g_j^k + \nabla f_i(x_i^{k+1})-\nabla f_i(x_i^k).
 \end{align}
-Dual decomposition enforces consensus through edge multipliers and the incidence matrix $A$, whereas ADMM alternates local primal updates, edge averages, and dual corrections. With lazy Metropolis
+Dual decomposition uses the edge incidence matrix $A$ to impose consensus. The stacked primal Hessian $H=\operatorname{diag}(H_1,\dots,H_a)$ satisfies $H\succeq\mu_{\min}I$. Eliminating the local variables therefore gives a negative dual Hessian $(A\otimes I_m)H^{-1}(A^\top\otimes I_m)$ of norm at most $\|A\|_2^2/\mu_{\min}$. This gives the dual step bound in Table~\ref{tab:theory}. ADMM alternates local solves, edge averages and dual updates. With lazy Metropolis
 weights, $0\preceq W\preceq I$. The DGD error map relative to its fixed
 point is $W\otimes I-\eta\operatorname{diag}(H_i)$. Its eigenvalues
 lie between $-\eta L_{\max}$ and $1-\eta\mu_{\min}$. Thus
@@ -148,7 +149,7 @@ gives the corresponding parameters for each method.
 \input{tables/table_theory.tex}
 
 \paragraph{Communication along a line.}
-The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean optimality gap of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.8856e-14}. The fixed-step DGD recursion at a consensus point would require
+The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean coefficient error of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.8856e-14}. The fixed-step DGD recursion at a consensus point would require
 $\nabla f_i(x)=0$ for every agent. In general the local minimizers differ.
 For tracking, summing the updates and initializing $g_i^0=\nabla f_i(x_i^0)$
 preserves $\sum_i g_i^k=\sum_i\nabla f_i(x_i^k)$. At consensus and
@@ -275,10 +276,10 @@ as well as the work per communication round.
     \label{fig:fedavg-mandatory}
 \end{figure}
 \paragraph{FedAvg with full participation.}
-The baseline federated experiments use $B=20$, $C=5$, and $E\in\{1,5,50\}$ under constant and diminishing learning rates. Figure~\ref{fig:fedavg-mandatory} reports the two corresponding plots. For the constant rate, increasing the local computation budget is uniformly beneficial: the final objective error drops from \num{2.5923} at $E=1$ to \num{8.8405e-2} at $E=5$ and to \num{5.7480e-4} at $E=50$. With the diminishing schedule, the initial progress is slower but the long-horizon behavior is slightly smoother, and the $E=50$ run ends at \num{5.5814e-4}. This is exactly the comparison predicted by the standard smooth-convex analysis: constant rates can perform very well at a finite horizon, whereas diminishing rates are the standard route to asymptotic accuracy.
+With all five clients and $B=20$, the constant-step objective gap at round 150 falls from \num{2.5923} to \num{8.8405e-2} to \num{5.7480e-4} as $E$ increases from 1 to 5 to 50 (Figure~\ref{fig:fedavg-mandatory}). The diminishing step gives \num{5.5814e-4} at $E=50$. Each comparison fixes communication rounds. Increasing $E$ also increases the number of gradients computed between exchanges.
 
 \paragraph{Sampling clients and mini-batches.}
-Further comparisons vary the batch size and the number of participating clients. Figure~\ref{fig:fedavg-extra} isolates this effect within FedAvg. Lowering the batch size from $20$ to $15$ while keeping all five clients already worsens the best $E=50$ final error from \num{5.7480e-4} to \num{1.9502e-3}. Reducing the active clients to $C=3$ is much more damaging: the $B=15$, $C=3$, $E=50$ run finishes at \num{1.7102e-1}. These runs show that local computation alone is not enough; stable progress also depends on how much data each round actually aggregates.
+With $E=50$ and all five clients, reducing the batch size from 20 to 15 raises the final gap from \num{5.7480e-4} to \num{1.9502e-3}. With three clients at $B=15$ the gap is \num{1.7102e-1} (Figure~\ref{fig:fedavg-extra}). Client sampling and batch sampling both introduce variation, so the full-batch trials below match the client draws across methods.
 
 \begin{figure}[!htb]
     \centering
@@ -295,7 +296,7 @@ Further comparisons vary the batch size and the number of participating clients.
 \end{figure}
 
 \paragraph{Variance reduction with control variates.}
-The natural correction for client drift is SCAFFOLD, whose local update subtracts a client control variate and adds a global one,
+SCAFFOLD adjusts the local gradient by the difference between local and global controls,
 \begin{equation}
     \alpha_{c,\ell+1}
     =

@@ -6,7 +6,8 @@ graph as public. Clip responses to $[-3,3]$ and let neighbouring data sets
 differ in one response. This bound leaves both samples unchanged.
 Initialize at zero and disclose only the broadcasts
 $\chi_i^k=x_i^k+\xi_i^k$, $1\le k\le T=3000$, with independent Laplace
-coordinates of scale $s_{ik}$. The first state is public. The privacy
+coordinates of scale $s_{ik}$ for $k\ge2$. The first state is public
+and its broadcast is deterministic ($s_{i1}=0$). The privacy
 calculation concerns fresh, hidden random draws. The seeded runs in
 Figure~\ref{fig:dp-tradeoff} illustrate optimization trajectories.
 
@@ -52,14 +53,18 @@ minimizer as their target. The state response here propagates messages through t
 privacy recursion conditions on them, which accounts for the different
 transition matrices.
 
-Each site minimizes its variance separately. Suppress $i$ and mix its
+For unit budget each site minimizes $\sum_{k=2}^T A_{ik}s_{ik}^2$
+subject to $\sum_{k=2}^T d_{ikj}/s_{ik}\le1$ for every local label $j$.
+The constraints and variance contributions separate by site.
+Suppress $i$ and mix its
 label constraints with nonnegative weights $p_j$ of sum one. Write
 $u_k=\sum_jp_j d_{kj}$ and $L=\sum_{k=2}^T A_k^{1/3}u_k^{2/3}$.
 Hölder's inequality gives
 $L^3\le (\sum A_ks_k^2)(\sum u_k/s_k)^2\le \sum A_ks_k^2$.
-For any mixture, choose
-$s_k=c(u_k/A_k)^{1/3}$ with the smallest common $c$ satisfying all
-label constraints. The code transfers weight from a slack active
+When $A_k,u_k>0$, equality in the first bound requires
+$s_k=c(u_k/A_k)^{1/3}$. For this profile the least feasible multiplier
+is $c=\max_j\sum_{k=2}^T d_{kj}(A_k/u_k)^{1/3}$, obtained by substituting
+the profile into the constraints. The code transfers weight from a slack active
 constraint to the most costly one, maximizing $L$ along each segment,
 until the feasible variance and its lower bound differ by at most
 $10^{-7}$ in relative terms.

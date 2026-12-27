@@ -4,8 +4,9 @@ For quadratic losses a spectral calculation separates the effect of the
 step size from that of the coordinates. Put $M=W\otimes I_m$ and
 $H=\operatorname{diag}(H_1,\dots,H_a)$. The tracking recursion preserves
 $\sum_i(g_i-H_ix_i)$, so errors relative to the consensus optimum lie
-in the subspace where this sum vanishes. Eliminating the tracker shows
-that a mode with factor $z$ and nonzero vector $v$ satisfies
+in the subspace where this sum vanishes. For a mode with factor $z$, let $v$ and $w$ be the primal and
+tracker components. The two updates imply $(zI-M)v=-\eta w$ and
+$(zI-M)w=(z-1)Hv$. Eliminating $w$ for $\eta>0$ gives
 \[
   [(zI-M)^2+\eta(z-1)H]v=0.
 \]
@@ -19,7 +20,9 @@ upper endpoint of the stable step interval is
 Indeed, at $-1$ the matrix polynomial is $(I+M)^2-2\eta H$.
 It is positive definite below the endpoint and remains so for every
 real $z<-1$, since $2(I+M)-\eta H\succ0$ follows from
-$\eta H\prec (I+M)^2/2\preceq I+M$. For $z>1$ both terms are positive.
+$\eta H\prec (I+M)^2/2\preceq I+M$. For $z>1$ both terms are positive definite. Any mode with $z\ne1$
+belongs to the invariant subspace since its conserved sum must equal
+$z$ times itself.
 If a root is nonreal, premultiplying by the conjugate transpose of a
 unit eigenvector yields a real scalar quadratic. Its conjugate roots
 have product $v^* M^2v-\eta v^* Hv<1$. At the endpoint $-1$ is a root.

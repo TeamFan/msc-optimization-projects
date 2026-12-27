@@ -27,17 +27,16 @@ $E$ & FedAvg & SCAFFOLD & Wins \\
 \end{tabular}
 \end{table}
 
-At $E=1$ both procedures still have large objective gaps. At $E=50$
-the FedAvg median increases relative to $E=5$ while SCAFFOLD improves
-in every paired comparison (Table~\ref{tab:clients}). With full participation and $E=1$, averaging cancels the controls at
+Raising $E$ from 5 to 50 increases the median FedAvg gap from
+0.1287 to 0.2169. At $E=50$, SCAFFOLD gives a smaller gap than FedAvg
+for all 200 matched sequences (Table~\ref{tab:clients}). With full participation and $E=1$, averaging cancels the controls at
 every round because their global value equals their client mean. Both
 methods then take the same global step. Partial participation breaks
 this cancellation. Paired random draws measure its effect without
 changing either the batch size or the initial model.
 
-The runs share
-the same number of rounds. The longer local loop uses ten times as
-many local gradients as the five-step loop.
+At 150 rounds with three participants, the five-step and fifty-step
+schedules use 2,250 and 22,500 local gradients, respectively.
 
 Even with full participation, FedAvg need not converge to the pooled
 minimizer. Its fixed point solves
@@ -46,7 +45,11 @@ For $E=1$ this is the centralized normal equation. With 50 steps and
 $\eta=0.002$ its limiting objective gap is $6.60\times10^{-4}$.
 The round-150 gap of $5.75\times10^{-4}$ is slightly smaller. A low
 finite-time error can therefore occur along a trajectory approaching
-a biased limit. To see that the full-participation limit exists, each
+a biased limit. In particular, writing $G=\sum_iH_i$ and
+$e_t=\alpha_t-\alpha_\infty$, the objective relative to its limiting
+value is $e_t^\top G(\alpha_\infty-\alpha^\star)+e_t^\top Ge_t/2$.
+The first term can be negative and larger in magnitude than the second.
+To see that the full-participation limit exists, each
 $P_i$ has spectral norm below one for the chosen full-batch step. Their
 average also has norm below one by the triangle inequality. The affine
 server update is thus a contraction.

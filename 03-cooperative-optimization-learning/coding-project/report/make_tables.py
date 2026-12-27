@@ -197,9 +197,9 @@ def table_theory(c: dict, df: pd.DataFrame) -> str:
     dp1 = metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0")
     rows = [
         rf"DGD & Lazy mixing. & $\eta_{{\mathrm{{DGD}}}}=0.2/L_{{\max}}$. & $L_{{\max}}=\num{{{fmt(c['lmax'], 6)}}}$ and $\eta_{{\mathrm{{DGD}}}}=\num{{{fmt(c['eta_dgd'], 6)}}}<2/L_{{\max}}=\num{{{fmt(c['bound_dgd'], 6)}}}$; the chosen step also satisfies $\eta<1/L_{{\max}}$ for lazy mixing. \\",
-        rf"GT & Spectral-radius test. & $\eta_{{\mathrm{{GT}}}}=0.6/L_{{\max}}$. & $\rho(T(\eta_{{\mathrm{{GT}}}}))=\num{{{fmt(c['rho_gt'], 6)}}}<1$, with a scanned threshold near $\num{{{fmt(c['alpha_gt_max'], 6)}}}$; the method remains accurate across graph topologies. \\",
+        rf"GT & Spectral-radius test. & $\eta_{{\mathrm{{GT}}}}=0.6/L_{{\max}}$. & $\rho(T(\eta_{{\mathrm{{GT}}}}))=\num{{{fmt(c['rho_gt'], 6)}}}<1$, with a scanned threshold near $\num{{{fmt(c['alpha_gt_max'], 6)}}}$; this threshold uses the line graph. \\",
         rf"Dual & Dual-ascent bound. & $\eta_{{\mathrm{{dual}}}}=0.9\cdot 2\mu_{{\min}}/\sigma_{{\max}}(A)^2$. & $\mu_{{\min}}=\num{{{fmt(c['mmin'], 6)}}}$, $\sigma_{{\max}}(A)=\num{{{fmt(c['sigma_max_a'], 6)}}}$, and $\eta_{{\mathrm{{dual}}}}=\num{{{fmt(c['eta_dual'], 6)}}}<\num{{{fmt(c['bound_dual'], 6)}}}$; the line-graph gap reaches the \num{{1e-6}} range. \\",
-        r"ADMM & Positive-penalty condition. & $\beta\in\{0.1,1,10,100\}$. & All tested penalties are admissible; $\beta=1$ and $\beta=10$ are the fastest practical choices. \\",
+        r"ADMM & Positive-penalty condition. & $\beta\in\{0.1,1,10,100\}$. & After 3,000 rounds the errors for $\beta=1$ and $\beta=10$ are both below $2\times 10^{-14}$. \\",
         rf"FedAvg & Full-batch bound. & $\eta_0=\num{{{fmt(c['eta_fed'], 4)}}}$ and $\eta_t=0.002/(1+0.01t)$. & $L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['l_part2'], 6)}}}$ and $\eta_0<2/L_{{\max}}^{{\mathrm{{FL}}}}=\num{{{fmt(c['bound_fed'], 6)}}}$; $E=50$ gives the best final error in both learning-rate schedules. \\",
         r"SCAFFOLD & Control-variate correction. & Constant local rate $\eta=\num{2e-3}$, matched to FedAvg. & At $E=50$ the matched client experiment compares both methods on identical full batches. \\",
         rf"DP-DGD & Noise schedules. & $\alpha_k=\frac{{0.002}}{{1+0.001k}}$, $\gamma_k=\frac{{1}}{{1+0.001k^{{0.9}}}}$, $\nu_k=\frac{{0.01}}{{\epsilon}}\bigl(1+0.001k^{{0.1}}\bigr)$. & On $3000$ steps, $\sum \alpha_k^2/\gamma_k=\num{{{fmt(ref.sum_alpha2_over_gamma, 6)}}}$ and $\sum \alpha_k/\nu_k|_{{\epsilon=1}}=\num{{{fmt(dp1.sum_alpha_over_nu, 6)}}}$; smaller $\epsilon$ yields larger final gaps. \\",
@@ -227,22 +227,22 @@ def table_results(df: pd.DataFrame) -> str:
     if fed_dim.empty:
         raise KeyError("diminishing-rate FedAvg row not found")
     entries = [
-        ("Part I", "DGD, line", metric_row(df, "part1", "DGD", True, graph="line"), "Gap"),
-        ("Part I", "GT, line", metric_row(df, "part1", "GT", True, graph="line"), "Gap"),
-        ("Part I", "Dual dec., line", metric_row(df, "part1", "DualDecomposition", graph="line"), "Gap"),
-        ("Part I", r"ADMM, $\beta=1$", metric_row(df, "part1", "ADMM_beta1", graph="line", beta="1.0"), "Gap"),
+        ("Part I", "DGD, line", metric_row(df, "part1", "DGD", True, graph="line"), "Distance"),
+        ("Part I", "GT, line", metric_row(df, "part1", "GT", True, graph="line"), "Distance"),
+        ("Part I", "Dual dec., line", metric_row(df, "part1", "DualDecomposition", graph="line"), "Distance"),
+        ("Part I", r"ADMM, $\beta=1$", metric_row(df, "part1", "ADMM_beta1", graph="line", beta="1.0"), "Distance"),
         ("Part II", r"FedAvg $(20,5,50)$ const.", metric_row(df, "part2", "FedAvg", B="20.0", Csel="5.0", E="50.0", eta="0.002", graph="cloud"), "Obj."),
         ("Part II", r"FedAvg $(20,5,50)$ dim.", fed_dim.iloc[0], "Obj."),
         ("Part II", r"FedAvg $(15,5,50)$", metric_row(df, "part2", "FedAvg", B="15.0", Csel="5.0", E="50.0", graph="cloud"), "Obj."),
         ("Part II", r"FedAvg $(15,3,50)$", metric_row(df, "part2", "FedAvg", B="15.0", Csel="3.0", E="50.0", graph="cloud"), "Obj."),
         ("Part II", r"SCAFFOLD $(20,5,50)$", metric_row(df, "part2", "SCAFFOLD", B="20.0", Csel="5.0", E="50.0", graph="cloud"), "Obj."),
         ("Part II", r"SCAFFOLD $(20,3,50)$", metric_row(df, "part2", "SCAFFOLD", B="20.0", Csel="3.0", E="50.0", graph="cloud"), "Obj."),
-        ("Part III", "Non-private DGD", metric_row(df, "part3", "DGD_non_private", graph="line"), "Gap"),
-        ("Part III", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
-        ("Part III", r"DP-DGD, nominal $\epsilon=1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0"), "Gap"),
-        ("Part III", r"DP-DGD, nominal $\epsilon=0.1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="0.1"), "Gap"),
-        ("Part III ext.", "Non-private DGD", metric_row(df, "part3_optional", "DGD_non_private", graph="line"), "Gap"),
-        ("Part III ext.", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3_optional", "DP-DGD", graph="line", epsilon="10.0"), "Gap"),
+        ("Part III", "Non-private DGD", metric_row(df, "part3", "DGD_non_private", graph="line"), "Distance"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="10.0"), "Distance"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="1.0"), "Distance"),
+        ("Part III", r"DP-DGD, nominal $\epsilon=0.1$", metric_row(df, "part3", "DP-DGD", graph="line", epsilon="0.1"), "Distance"),
+        ("Part III, large graph", "Non-private DGD", metric_row(df, "part3_optional", "DGD_non_private", graph="line"), "Distance"),
+        ("Part III, large graph", r"DP-DGD, nominal $\epsilon=10$", metric_row(df, "part3_optional", "DP-DGD", graph="line", epsilon="10.0"), "Distance"),
     ]
     lines = [
         r"\begin{table}[!htb]",
@@ -250,7 +250,7 @@ def table_results(df: pd.DataFrame) -> str:
         r"\small",
         r"\renewcommand{\arraystretch}{1.03}",
         r"\setlength{\tabcolsep}{5pt}",
-        r"\caption{Selected final metrics and runtimes.}",
+        r"\caption{Final errors and runtimes. Distance denotes the mean Euclidean coefficient error across agents.}",
         r"\label{tab:results}",
         r"\begin{tabular}{@{}l c r r@{}}",
         r"\toprule",
