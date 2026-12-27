@@ -1,4 +1,4 @@
-year,season,policy,J,fleet_size,total_co2_tons,ev_increment_co2_tons,ev_energy_gwh,ev_intensity_g_per_kwh,total_load_peak_mw,total_load_mean_mw,total_load_std_mw,ev_load_peak_mw,base_peak_mw,base_mean_mw,base_std_mw,brd_iters,brd_final_move_norm
+year,season,policy,J,fleet_size,total_co2_tons,ev_increment_co2_tons,ev_energy_gwh,ev_intensity_g_per_kwh,total_load_peak_mw,total_load_mean_mw,total_load_std_mw,ev_load_peak_mw,base_peak_mw,base_mean_mw,base_std_mw,brd_iters,brd_final_squared_move
 2019,summer,base,500,15000000,86031.87840000002,0.0,0.0,0.0,47500.0,41212.5,3823.753881985607,0.0,47500.0,41212.5,3823.753881985607,,
 2019,summer,plug_and_charge,500,15000000,143790.05355,57758.17514999999,112.656,512.6950641776735,72844.0,45906.5,9880.819917901552,29244.0,47500.0,41212.5,3823.753881985607,,
 2019,summer,off_peak,500,15000000,141683.9424,55652.063999999984,112.656,493.9999999999999,61188.0,45906.5,6381.160768230182,16260.0,47500.0,41212.5,3823.753881985607,,

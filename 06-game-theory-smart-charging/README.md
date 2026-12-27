@@ -2,8 +2,8 @@
 
 [Read PDF](https://teamfan.github.io/msc-optimization-projects/smart-charging.pdf) · [GitHub](report/smart_charging_report.pdf) · [LaTeX](report/smart_charging_report.tex) · [Centralized comparison](results/centralized_check.csv) · [Plant-level scores](results/dispatch_scores.csv)
 
-How does the ranking of charging schedules depend on the way generation
-emissions are counted? The study uses four day-ahead demand profiles
+The ranking of charging schedules depends on how emissions are assigned
+to each unit of generation. The study uses four day-ahead demand profiles
 from [RTE éCO₂mix](https://www.rte-france.com/en/eco2mix) and the
 [charging scenarios](data/ev_scenarios.csv) supplied with the course.
 The 500 simulated vehicles represent a fleet of 15 million. Each
@@ -14,9 +14,10 @@ at a charging rate of up to 7 kW.
 
 The course objective uses cumulative combustion rates in merit order,
 giving a convex piecewise-linear function of total load. Vehicles apply
-sequential water-filling updates to this common objective. Over the four
-days the stopping test takes three to seven sweeps and the final score
-matches the centralized linear program to numerical precision.
+sequential water-filling updates to this common objective. The
+[sum of squared charging changes](results/brd_convergence.csv) falls
+below 1 kW² after three to seven sweeps. On all four days the final
+score matches the centralized linear program to numerical precision.
 
 | Daily course score (tonnes CO₂) | Plug-and-charge | Random off-peak start | Best responses | Change from plug-and-charge |
 | --- | ---: | ---: | ---: | ---: |

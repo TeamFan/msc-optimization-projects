@@ -225,10 +225,6 @@ def run_scenario(year, season, day=None, ev_count=DEFAULT_SIM_FLEET_SIZE, fleet_
         for name, profiles in policy_profiles.items()
     ]
     
-    # Save first convergence history
-    if not os.path.exists("results/brd_convergence.png"):
-        plot_convergence(history)
-
     return {
         "year": year,
         "season": season,
@@ -238,6 +234,7 @@ def run_scenario(year, season, day=None, ev_count=DEFAULT_SIM_FLEET_SIZE, fleet_
         "op_co2": op_co2,
         "brd_co2": brd_co2,
         "metrics": scenario_metrics,
+        "squared_moves": history,
     }
 
 def total_load_mw(nf_load, profiles, fleet_scale):
@@ -275,7 +272,7 @@ def policy_metrics(year, season, policy, nf_load, profiles, fleet_scale, fleet_s
         "base_mean_mw": float(np.mean(base_load)),
         "base_std_mw": float(np.std(base_load)),
         "brd_iters": len(brd_history) if brd_history is not None else "",
-        "brd_final_move_norm": float(brd_history[-1]) if brd_history else "",
+        "brd_final_squared_move": float(brd_history[-1]) if brd_history else "",
         "nuclear_threshold_mw": nuclear_thr,
         "gas_threshold_mw": gas_thr,
         "hours_above_nuclear": float(np.sum(load > nuclear_thr) * SLOT_HOURS),
@@ -288,7 +285,7 @@ def policy_metrics(year, season, policy, nf_load, profiles, fleet_scale, fleet_s
 INTERMEDIATE_FIELDS = [
     "year", "season", "policy", "J", "fleet_size", "total_co2_tons", "ev_increment_co2_tons", "ev_energy_gwh",
     "ev_intensity_g_per_kwh", "total_load_peak_mw", "total_load_mean_mw", "total_load_std_mw", "ev_load_peak_mw",
-    "base_peak_mw", "base_mean_mw", "base_std_mw", "brd_iters", "brd_final_move_norm",
+    "base_peak_mw", "base_mean_mw", "base_std_mw", "brd_iters", "brd_final_squared_move",
 ]
 THRESHOLD_FIELDS = [
     "year", "season", "policy", "nuclear_threshold_mw", "gas_threshold_mw", "hours_above_nuclear",
@@ -516,20 +513,13 @@ def plot_water_filling(nf_load, brd_profiles, fleet_scale, year, season, output_
     print(f"Saved water-filling plot: {output_path}")
     plt.close()
 
-def plot_convergence(history, output_path="results/brd_convergence.png"):
-    import matplotlib.pyplot as plt
-    """Plots the convergence history of the BRD algorithm."""
-    plt.figure(figsize=(8, 5))
-    plt.plot(range(1, len(history) + 1), history, marker='o', color='#5e60ce', linewidth=2)
-    plt.yscale('log')
-    plt.xlabel('Iteration')
-    plt.ylabel('Move Norm (Log Scale)')
-    plt.title('BRD Algorithm Convergence History')
-    plt.grid(True, which="both", ls="-", alpha=0.2)
-    plt.tight_layout()
-    plt.savefig(output_path)
-    print(f"Saved convergence plot: {output_path}")
-    plt.close()
+def write_convergence_csv(path, results):
+    """Record the sum of squared changes in charging power across vehicles and slots."""
+    series = {f"{r['season']}{r['year']}": r["squared_moves"] for r in results}
+    rows = [{"sweep": k + 1, **{key: values[k] for key, values in series.items() if k < len(values)}}
+            for k in range(max(map(len, series.values()), default=0))]
+    write_metrics_csv(path, rows, ["sweep", *series])
+
 
 def plot_co2_comparison(results, output_path="results/co2_comparison.png"):
     import matplotlib.pyplot as plt
@@ -727,6 +717,8 @@ if __name__ == "__main__":
         if res:
             results.append(res)
             
+    write_convergence_csv("results/brd_convergence.csv", results)
+
     # Generate overall CO2 comparison plot
     plot_co2_comparison(results)
     
