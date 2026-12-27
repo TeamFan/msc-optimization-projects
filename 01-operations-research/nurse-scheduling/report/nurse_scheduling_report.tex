@@ -1,19 +1,20 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.65cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,newtxtext,newtxmath,microtype,tikz,graphicx}
-\linespread{1.08}
+\linespread{1.045}
 \title{Home-care nurse routing with flexible departure times}
 \author{Xiangyu Luo}
 \date{Introduction to Operations Research and its Applications}
+\usepackage[hidelinks]{hyperref}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \begin{document}
 \maketitle
-\section{Routing and shift duration}
-The twenty-patient instance requires a minimum of 848 minutes of work
-across two nurses. Service alone takes 555 minutes. The balance depends
-on which nurse visits each patient, the order of visits and when the
-nurses leave the depot. An earlier start can turn time outside a shift
-into waiting inside it. This makes departure time a decision even when
-the visit order is fixed.
+\section{Minimising total shift duration}
+Two nurses need 848 minutes for twenty patients, including 555 minutes of service. The remaining time depends on the assignment, visit order and departure times. Leaving earlier can add waiting time to an otherwise identical shift.
+
+\subsection{A routing model with flexible departures}
 
 Let $P$ denote the patients, $K$ the nurses, $0$ the depot and $r$ its
 return copy. The arcs run from $\{0\}\cup P$ to $P\cup\{r\}$, excluding
@@ -40,7 +41,7 @@ contradiction since service times are positive. Flow balance therefore
 produces depot-to-depot routes. With one nurse, the patient constraints
 force the route to visit every patient.
 
-\paragraph{Formulation strength and search.}
+\paragraph{Bounds for the mixed-integer formulation.}
 For a patient arc take $M_{ij}=\max(0,F_i+T_{ij}-S_j)$.
 The latest possible finish at the origin and earliest possible start at
 the destination make the inactive constraint redundant. Use $A$ for the
@@ -68,7 +69,7 @@ For twenty patients the time limit leaves an incumbent at 848 minutes.
 The following recurrence supplies a lower bound that matches it and
 explains why integer minutes suffice for these data.
 
-\section{Exact optimisation over routes}
+\subsection{Exact optimisation by route enumeration}
 Consider a fixed prefix ending at patient $i$ after visiting set $S$.
 For departures $u\in[L,b]$, its earliest possible completion time is
 $f(u)=\max\{e,u+q\}$. Here $e=f(L)$, $q$ is the sum of travel and service
@@ -92,7 +93,6 @@ $f(u)+r-u=\max\{e-u,q\}+r$ decreases weakly in $u$, the minimum shift
 length is attained at $u^*$. Integer input times yield integer endpoints,
 so this calculation also covers real-valued departures.
 
-
 Let $C(S)$ be the minimum over feasible returns, with $C(\varnothing)=0$
 and $C(S)=+\infty$ for an infeasible set. Every pair of routes partitions
 the patient set $P$, and each partition permits independent departure times.
@@ -102,13 +102,7 @@ first route can contain patient 1. The recurrence extends every surviving prefix
 Induction on subset size proves that each feasible order is represented
 or dominated. The number of subsets grows exponentially, making this a
 useful benchmark for small teams.
-The implementation uses a bit mask for $S$ and processes masks in
-increasing numerical order. Adding any absent bit increases the mask, so
-the list at a state is final when visited. Only its cheapest completed
-route and the corresponding departure time need to survive once its
-extensions have been sent forward. This also gives a direct test of the
-empty-route convention, since $C(\varnothing)=0$ lets one nurse cover
-all patients whenever the horizon permits.
+Adding a patient increases the integer mask of $S$. Processing masks in increasing order therefore finalises each list before it is used. Once a list has been extended, only its best completed route and departure time are needed. The convention $C(\varnothing)=0$ permits one nurse to serve every patient.
 
 \begin{center}
 \begin{tabular}{@{}p{.89\linewidth}@{}}
@@ -124,12 +118,8 @@ For one nurse read $C(P)$. For two nurses scan complementary masks. \\
 \bottomrule
 \end{tabular}
 \end{center}
-\section{Schedules and alternative optima}
-Table~\ref{tab:cost} gives one optimum per instance. Each row starts and
-ends at the depot. The two ten-patient instances have different service
-data and horizons, so their difference in work time cannot identify a
-staffing effect. The first two examples use one nurse. The two team
-examples allow separate departure times and a common return deadline.
+\section{Optimal schedules for the four instances}
+Each route in Table~\ref{tab:cost} starts and ends at the depot. The ten-patient instances have different service times and horizons, so their totals do not isolate the effect of adding a nurse.
 
 \begin{table}[!ht]
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
@@ -172,8 +162,5 @@ leaving at 07:11 still uses 457 minutes. The team total is unchanged.
 A secondary objective could choose among ties by waiting time, travel
 time or the longer shift, depending on which resource matters.
 
-The calculations use the travel matrices and windows in \texttt{p1.py}
-and \texttt{p2.py}. The subset solver stores each visit order alongside its
-label. A separate forward traversal checks every deadline, each depot
-return and exact coverage before drawing the schedules.
+A forward pass using \texttt{p1.py} and \texttt{p2.py} checks all windows, depot returns and patient assignments before plotting each schedule.
 \end{document}

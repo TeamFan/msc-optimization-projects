@@ -2,8 +2,9 @@
 
 [Read PDF](https://teamfan.github.io/msc-optimization-projects/home-care-routing.pdf) · [GitHub](nurse-scheduling/report/nurse_scheduling_report.pdf) · [LaTeX](nurse-scheduling/report/nurse_scheduling_report.tex) · [Route calculation](nurse-scheduling/exact_routes.cpp)
 
-How much can a nurse shorten a shift by choosing when to leave the depot?
-The models minimise the sum of departure-to-return times. Each patient
+A nurse who leaves the depot too early may spend part of the shift waiting
+for a visit window to open. The models choose departure times and routes
+to minimise the sum of departure-to-return times. Each patient
 needs one visit inside a service window. A nurse with no assigned patients
 can go straight to the sink.
 
