@@ -74,18 +74,22 @@
 \maketitle
 
 \begin{abstract}
-A multiplier update and a gradient evaluation measure different costs
-in constrained optimization. On a quadratic equality problem, an
-augmented Lagrangian needs 21 multiplier updates and 467 gradient
-evaluations with a tight inner solve. Two primal steps per update reach
-a common stationarity and feasibility target in 64 evaluations. We then
-study constraint handling in a derivative-free setting. Across five seeds,
-augmented Lagrangian CMA-ES uses fewer median evaluations than an adaptive
-quadratic penalty on two smooth benchmarks. On a piecewise linear
-constraint, only one of five final means satisfies the feasibility
-tolerance. The one-sided slopes explain the failure and suggest a smooth
-description of the same feasible set. An affine surrogate also reaches
-feasibility in all five runs.
+How does the way we write a constraint affect the search for a
+feasible optimum? We study an augmented Lagrangian (AL) in which a
+multiplier offsets the objective's slope at the boundary. Two equality
+problems illustrate the cost of fitting that multiplier. On the
+quadratic problem, one or two primal steps per update reach the same
+residual target in 64 gradient evaluations, compared with 134 for the
+plain primal--dual method.
+
+In CMA-ES the AL ranks sampled points. On two smooth problems it takes
+fewer offspring evaluations at termination than an adaptive quadratic
+penalty, comparing medians over five runs. When the constraint changes
+slope at the boundary, no fixed multiplier makes the solution a local
+minimum of the AL. Only one of the five final means meets the feasibility
+tolerance. An affine fit gives five feasible means, and an equivalent
+smooth description of the same half-space explains why the choice of
+constraint function matters.
 \end{abstract}
 
 \tableofcontents
@@ -507,8 +511,7 @@ approximate direction. Projection keeps inequality multipliers nonnegative.
 \end{equation}
 where $\chi=2^{1/n}$ and $d_\omega>0$ controls the size of the adjustment.
 
-The following tests describe the penalty rule studied in
-\cite{ArnoldPorter2015,Atamna2016} for a single constraint.
+The two tests below apply to a single constraint~\cite{ArnoldPorter2015,Atamna2016}.
 
 \paragraph{Condition 1 (change in merit).}
 The first test compares the constraint residual with the change in $h$,
@@ -585,8 +588,7 @@ a diagnostic to compare with progress toward feasibility.
 \subsection{An affine surrogate for a nonsmooth constraint}\label{subsec:surrogate-al}
 For a kinked inequality the relation between the multiplier and
 the local objective slope may differ on the two sides of the boundary.
-A surrogate trades some local accuracy for a more stable direction
-\cite{DufosseHansen}. The experiment uses an affine least-squares fit on
+A surrogate trades some local accuracy for a more stable direction~\cite{DufosseHansen}. The experiment uses an affine least-squares fit on
 a rolling archive $D_t$ of the latest 30 evaluated points with $g(x)>-0.1$.
 The filter includes points on both sides of the boundary. Given the
 archive, the estimates are
@@ -904,16 +906,15 @@ penalty to 5,470 with AL-CMA-ES, a reduction of 23.2\%
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.92\linewidth]{results/alcmaes_comparison/part2_illconditioned/01_convergence_ellipsoid.png}
+  \includegraphics[width=0.88\linewidth]{results/alcmaes_comparison/part2_illconditioned/01_convergence_ellipsoid.png}
   \caption{Ill-conditioned ellipsoid: median convergence.}
   \label{fig:exp-ill-convergence}
 \end{figure}
 
-In the run shown in \cref{fig:exp-ill-internal}, the multiplier settles
-early. The step size then falls by several orders of magnitude as the
-condition number of the covariance matrix grows. This timing suggests
-that learning the anisotropy of the objective accounts for much of the
-work after the search reaches the active boundary.
+In \cref{fig:exp-ill-internal} the multiplier settles early. The step
+size then falls by several orders of magnitude as the covariance matrix
+becomes more ill-conditioned. The search continues to adapt to the
+curvature of the objective after reaching the boundary.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{results/alcmaes_comparison/part2_illconditioned/02_internal_state_al.png}
@@ -1011,30 +1012,23 @@ unique global minimizer for every $\omega>0$.
 
 \section{Implications for constraint handling}\label{sec:summary}
 
-An outer iteration is a useful unit for studying multiplier dynamics.
-Work comparisons depend on the cost of the inner solve. In the
-quadratic example, the difference between 21 augmented updates and
-122 primal--dual updates reverses when counted in gradient calls.
-Reducing the number of inner steps changes this comparison again.
-In the double well, the second coordinate supplies a lower bound of
-684 gradient calls that the short inner loops attain. The two examples
-suggest tracking both feasibility and stationarity when allocating work
-between primal and dual updates.
+The cost of a multiplier update depends on the inner solve. In
+Case A, 21 updates with tight inner solves cost 467 gradients. Two
+primal steps per update reach the common target in 64 gradients.
+In Case B the second coordinate alone requires 684 steps, regardless
+of the multiplier.
 
-For derivative-free search, the linear and ellipsoid benchmarks favour
-the augmented method by median offspring count among feasible methods.
-On the linear example, the static penalty leaves a residual of
-$1/(1+\beta)$ even at the exact minimizer. The adaptive penalty removes
-that fixed bias. In the ellipsoid experiment, the difference between
-5,470 and 7,120 evaluations measures performance for one conditioning
-level and one starting distribution.
+CMA-ES instead uses the multiplier to rank offspring. The two smooth
+benchmarks favor the augmented method by median offspring count at
+termination (\cref{tab:work-summary}). On the linear problem the
+static quadratic penalty leaves a residual of $1/(1+\beta)$ even at
+its exact minimizer. Both adaptive methods reach the feasibility
+tolerance in all five runs.
 
 \begin{table}[!htbp]\centering\small
-\caption{Median offspring counts at termination, with the number
-of feasible endpoints among the five runs in parentheses.
-The last column gives the reduction in median count relative to
-the adaptive penalty, reported when both methods reach five feasible
-endpoints.}\label{tab:work-summary}
+\caption{Median offspring count at termination (feasible endpoints
+out of five). Reductions relative to the adaptive penalty are shown
+when both methods meet the tolerance in all runs.}\label{tab:work-summary}
 \begin{tabular}{lrrr}
 \toprule
 Problem & Adaptive penalty & AL-CMA-ES & Reduction \\
@@ -1046,31 +1040,21 @@ Kink & 2,000 (5) & 10,008 (1) & --- \\
 \end{tabular}
 \end{table}
 
-The reductions in \cref{tab:work-summary} compare medians under
-the respective stopping rules. To estimate a speedup at a common
-target one would need the first feasible offspring or distribution
-mean meeting a specified objective tolerance on every run. The
-terminal medians alone leave those hitting times unidentified.
+The reductions depend on the stopping rules. Comparing work at
+a common accuracy target would require the first time each run
+meets both an objective and a feasibility tolerance.
 
-The one-sided slopes at the kink explain why the two descriptions
-of the same half-space lead to different search dynamics.
-For a solver that receives constraint values from a simulator,
-one-sided finite differences along a candidate normal can reveal this
-failure before an expensive search. The normal direction must be
-estimated when the boundary geometry is unknown.
-
-On this benchmark both the adaptive penalty and
-the affine surrogate return five feasible endpoints. Their respective
-median costs are 2,000 and 10,008 evaluations. The unmodified AL returns
-one feasible endpoint. For independent identically distributed runs, a
-two-sided 95\% exact binomial interval for five successes in five attempts
-is $[0.478,1]$. The result demonstrates the effect of the constraint
-description on this example, with considerable uncertainty about the
-success rate on a new run. Where the feasible set is known explicitly,
-the smooth formulation above gives a direct way to preserve its geometry.
+For the half-space, both constraint functions agree on every violation
+but have different slopes on the feasible side. Writing $g(x)=x_1$
+resolves the conflict between the one-sided slopes. When only sampled
+values are available, the affine fit gives five feasible means at a
+median cost of 10,008 evaluations. The adaptive penalty achieves the
+same count in 2,000. With five runs, these results describe one
+benchmark and starting distribution.
 
 \FloatBarrier
 \begin{thebibliography}{9}
+\small\setlength{\itemsep}{2pt}
 
 \bibitem{Atamna2016}
 A.~Atamna, A.~Auger, and N.~Hansen,
