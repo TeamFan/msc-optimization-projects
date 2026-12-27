@@ -1,5 +1,5 @@
 """
-Comparison: Standard Lagrangian (Dual Ascent) vs Augmented Lagrangian
+Primal-dual gradient iterations and the augmented Lagrangian method
 
 Two-stage comparison for constrained optimization:
     Case A: Convex Quadratic Programming
@@ -132,7 +132,7 @@ def create_double_well() -> TestProblem:
 # Optimization Algorithms
 # =============================================================================
 
-def dual_ascent(
+def primal_dual_gradient(
     problem: TestProblem,
     alpha_x: Optional[float] = None,
     alpha_lambda: Optional[float] = None,
@@ -140,7 +140,7 @@ def dual_ascent(
     tol: float = 1e-6,
     verbose: bool = False
 ) -> OptimizationResult:
-    """Standard Lagrangian with Dual Ascent: L(x, λ) = f(x) + λ * g(x)"""
+    """One primal gradient step followed by ascent in the equality multiplier."""
     alpha_x = alpha_x or problem.alpha_x
     alpha_lambda = alpha_lambda or problem.alpha_lambda
     
@@ -166,7 +166,7 @@ def dual_ascent(
         
         if np.linalg.norm(x_new - x) < tol and abs(g_x) < tol:
             if verbose:
-                print(f"  [Dual Ascent] Converged at iteration {k+1}")
+                print(f"  [Primal-dual gradient] Converged at iteration {k+1}")
             return OptimizationResult(
                 x_history=x_history, lambda_history=lambda_history,
                 f_history=f_history, constraint_history=constraint_history,
@@ -179,7 +179,7 @@ def dual_ascent(
         lam = lam_new
     
     if verbose:
-        print(f"  [Dual Ascent] Did not converge in {max_iter} iterations")
+        print(f"  [Primal-dual gradient] Did not converge in {max_iter} iterations")
     
     return OptimizationResult(
         x_history=x_history, lambda_history=lambda_history,
@@ -917,7 +917,7 @@ def main():
     print(f"Problem: {prob_convex.description}")
     print(f"Start: {prob_convex.x0}, Optimal: {prob_convex.x_optimal}")
     
-    result_convex_da = dual_ascent(prob_convex, max_iter=200, verbose=True)
+    result_convex_da = primal_dual_gradient(prob_convex, max_iter=200, verbose=True)
     result_convex_al = augmented_lagrangian(prob_convex, max_outer_iter=30, verbose=True)
     
     print(f"\n  Standard:  x={result_convex_da.final_x}, |g|={abs(result_convex_da.final_constraint):.2e}")
@@ -935,7 +935,7 @@ def main():
     print(f"Start: {prob_nonconvex.x0}, Optimal: {prob_nonconvex.x_optimal}")
     print(f"Using small step size (alpha={prob_nonconvex.alpha_x}) for slow-motion analysis")
     
-    result_nonconvex_da = dual_ascent(prob_nonconvex, max_iter=500, verbose=True)
+    result_nonconvex_da = primal_dual_gradient(prob_nonconvex, max_iter=500, verbose=True)
     result_nonconvex_al = augmented_lagrangian(prob_nonconvex, max_outer_iter=50, verbose=True)
     
     print(f"\n  Standard:  x={result_nonconvex_da.final_x}, |g|={abs(result_nonconvex_da.final_constraint):.2e}")

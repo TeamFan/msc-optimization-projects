@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from lagrangian_comparison import (augmented_lagrangian, create_convex_qp,
-                                   create_double_well, dual_ascent)
+                                   create_double_well, primal_dual_gradient)
 
 
 def residual(problem, x, lam):
@@ -25,7 +25,7 @@ def compare(problem, cap, augmented):
 
     p = replace(problem, grad_objective=count)
     result = (augmented_lagrangian(p, max_outer_iter=cap) if augmented else
-              dual_ascent(p, max_iter=cap))
+              primal_dual_gradient(p, max_iter=cap))
     return (result.iterations, calls, result.final_f, abs(result.final_constraint),
             residual(problem, result.final_x, result.final_lambda))
 

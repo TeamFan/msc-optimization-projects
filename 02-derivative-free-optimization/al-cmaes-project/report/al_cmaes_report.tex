@@ -110,7 +110,7 @@ where $f:\R^n\to\R$ is the objective function and $g_i,h_j:\R^n\to\R$ encode ine
 \(
 \mathcal{F}:=\{\bm{x}\in\R^n:\ g_i(\bm{x})\le 0\ \forall i,\ h_j(\bm{x})=0\ \forall j\}.
 \)
-In black-box optimization, evaluations of $f(\bm{x})$ and $g_i(\bm{x}),h_j(\bm{x})$ are available (e.g., via simulation), while gradients may be unavailable or unreliable. This setting motivates constraint handling mechanisms that transform~\eqref{eq:constrained-problem} into an unconstrained \emph{merit function} that can be optimized by derivative-free methods, while still steering the search toward feasibility.
+In the derivative-free experiments, each evaluation returns objective and constraint values. A scalar merit function ranks these evaluations using both their cost and the size of any violation.
 
 For compactness, we collect constraints as
 \begin{equation}
@@ -119,13 +119,7 @@ For compactness, we collect constraints as
     h(\bm{x}) &:= (h_1(\bm{x}),\dots,h_p(\bm{x}))^\top.
   \end{aligned}
 \end{equation}
-For inequalities, we denote the componentwise positive part by $\pos{\cdot}$, i.e., $\pos{a}=\max(0,a)$ and $\pos{g(\bm{x})}$ applies this operation to each component of $g(\bm{x})$. A common scalar measure of infeasibility is then, for example,
-\(
-V(\bm{x}) := \norm{\pos{g(\bm{x})}}_2
-\)
-or $\sum_{i=1}^m \pos{g_i(\bm{x})}$.
-We also call a constraint $g_i$ \emph{active} at $\bm{x}$ if $g_i(\bm{x})=0$.\cite{DufosseHansen}
-Equality constraints can be handled directly (e.g., via squared penalties) or rewritten as inequalities using a numerical tolerance, for example $\pos{|h_j(\bm{x})|-\varepsilon}\le 0$ with $\varepsilon\ge 0$.\cite{DufosseHansen,Atamna2016}
+Write $\pos{a}=\max\{0,a\}$ and apply this operation componentwise to vectors. We measure inequality violation by $V(\bm{x})=\norm{\pos{g(\bm{x})}}_2$. An inequality is active when $g_i(\bm{x})=0$. An equality can be enforced directly or relaxed to the band $|h_j(\bm{x})|\le\varepsilon$ at a specified tolerance $\varepsilon\ge0$~\cite{DufosseHansen,Atamna2016}.
 
 For a mixed problem we record both $V(\bm{x})$ and
 $\norm{h(\bm{x})}_2$. A small value of $V$ alone can hide an equality
@@ -133,6 +127,12 @@ violation. Scaling also matters. Replacing $g_i$ by $a g_i$ for $a>0$
 leaves the feasible set unchanged and multiplies its contribution to
 $V^2$ by $a^2$. A quadratic penalty on that constraint must therefore
 use a coefficient divided by $a^2$ to preserve the same merit function.
+A fixed feasibility tolerance also depends on units. Testing
+$ag_i(x)\le\varepsilon$ accepts violations as large as $\varepsilon/a$
+on the original scale. To compare two implementations, we can evaluate
+both endpoints with the original $g_i$ or rescale the tolerance to
+$a\varepsilon$. The experiments below use the original constraint
+even when the search ranks points by a fitted surrogate.
 
 \subsection{Quadratic penalties in constrained optimization}\label{subsec:al-lag-pen}
 The \emph{standard Lagrangian} associated with~\eqref{eq:constrained-problem} is
@@ -142,7 +142,7 @@ The \emph{standard Lagrangian} associated with~\eqref{eq:constrained-problem} is
   := f(\bm{x}) + \bm{\lambda}^\top g(\bm{x}) + \bm{\nu}^\top h(\bm{x}),
   \qquad \bm{\lambda}\in\R^m,\ \bm{\nu}\in\R^p,
 \end{equation}
-with the convention that inequality multipliers satisfy $\bm{\lambda}\ge 0$ componentwise. The key idea is to \emph{relax} the constraints into the objective through the multipliers: for a fixed $(\bm{\lambda},\bm{\nu})$, minimizing $\mathcal{L}(\cdot,\bm{\lambda},\bm{\nu})$ encourages constraint satisfaction when multipliers are large.
+with the convention that inequality multipliers satisfy $\bm{\lambda}\ge 0$ componentwise. For any feasible $\bm{x}$ the equality term vanishes and the inequality term is nonpositive. Thus $\inf_{\bm{x}}\mathcal{L}$ gives a lower bound on the constrained minimum. A minimizer at a fixed multiplier may still be infeasible.
 
 At a differentiable local minimum satisfying a constraint qualification such as linear independence of the active constraint gradients, the Karush--Kuhn--Tucker (KKT) conditions require multipliers $(\bm{\lambda}^\star,\bm{\nu}^\star)$ such that
 \begin{align}
@@ -151,17 +151,16 @@ At a differentiable local minimum satisfying a constraint qualification such as 
   g(\bm{x}^\star)\le \bm{0},\quad h(\bm{x}^\star)=\bm{0},\quad \bm{\lambda}^\star\ge \bm{0},\quad \bm{\lambda}^\star\odot g(\bm{x}^\star) &= \bm{0}.
   \label{eq:kkt-feas}
 \end{align}
-In convex problems, the Lagrangian also underpins duality theory; however, in nonconvex and black-box settings we mainly use~\eqref{eq:lagrangian} as a design principle to build scalar merit functions and multiplier update rules.\cite{NocedalWright}
+These equations determine the slope that the constraint terms must supply at the optimum~\cite{NocedalWright}.
 
-Penalty functions provide an alternative to the Lagrangian by directly penalizing constraint violations. A broad family of penalty merit functions takes the form\cite{DufosseHansen}
+A penalty charges only for positive violations. For inequalities we consider the family~\cite{DufosseHansen}
 \begin{equation}
 \label{eq:general-penalty}
   P_\alpha(\bm{x},\bm{c})
   := f(\bm{x}) + \sum_{i=1}^m c_i\,\pos{g_i(\bm{x})}^{\alpha},
   \qquad \alpha\in\{1,2\},\ \bm{c}>\bm{0}.
 \end{equation}
-The case $\alpha=1$ yields a \emph{linear} penalty (potentially exact but non-smooth at the boundary), while $\alpha=2$ yields a smooth \emph{quadratic} penalty.
-The classical quadratic penalty method for equalities can be seen as a special case of~\eqref{eq:general-penalty} applied to $h$:
+The linear penalty ($\alpha=1$) has a kink at an active boundary. For continuously differentiable constraints the squared penalty ($\alpha=2$) has a continuous first derivative. To include an equality, apply the squared penalty to both $h_j\le0$ and $-h_j\le0$. Since $\pos{t}^2+\pos{-t}^2=t^2$, taking all weights equal to $\rho/2$ gives
 \begin{equation}
 \label{eq:quadratic-penalty}
   Q_\rho(\bm{x})
@@ -170,15 +169,16 @@ The classical quadratic penalty method for equalities can be seen as a special c
   + \frac{\rho}{2}\norm{\pos{g(\bm{x})}}^2,
   \qquad \rho>0,
 \end{equation}
-where $\rho$ is the penalty parameter (or penalty coefficient). As $\rho\to\infty$, minimizers of $Q_\rho$ can approach feasibility under appropriate conditions, but this comes with a major drawback: large $\rho$ typically induces severe \emph{ill-conditioning} of the penalized landscape.\cite{NocedalWright} Intuitively, the penalty term creates narrow valleys around the feasible set; consequently, the inner minimization becomes progressively harder as $\rho$ increases, and algorithms can require very small steps (or very fine covariance adaptation) to make progress.
-
-The main practical drawback of penalty methods is that they involve \emph{tuning} the penalty coefficients $\bm{c}$ (or $\rho$). In particular, quadratic penalties typically require large coefficients on active constraints to drive the minimizer into the feasible region, which in turn can create ill-conditioned landscapes and slow down the inner optimizer.\cite{NocedalWright,DufosseHansen} Linear penalties avoid ill-conditioning but sacrifice smoothness; moreover, exactness requires $c_i$ to be at least as large as the (unknown) optimal multiplier $\lambda_i^\star$ for each active constraint.\cite{DufosseHansen}
-
-These considerations motivate the augmented Lagrangian method, which combines multiplier information with moderated quadratic penalties to obtain stronger feasibility control without requiring extreme penalty growth.\cite{NocedalWright}
+For a feasible minimizer $\bm{x}^\star$ and a global minimizer $\bm{x}_\rho$ of $Q_\rho$, comparison with $\bm{x}^\star$ gives
+\[
+ \norm{h(\bm{x}_\rho)}^2+V(\bm{x}_\rho)^2
+ \le \frac{2}{\rho}\bigl(f(\bm{x}^\star)-f(\bm{x}_\rho)\bigr).
+\]
+If $f$ is bounded below, this bounds the combined violation norm by $O(\rho^{-1/2})$. The cost of increasing $\rho$ is visible even for a single affine equality $a^\top\bm{x}=b$ with $a\ne0$. Its penalty adds $\rho aa^\top$ to the Hessian, increasing the curvature along the unit normal by $\rho\norm a^2$ while leaving every tangent direction unchanged. For an isotropic quadratic in dimension at least two, the ratio of the largest to the smallest curvature therefore grows linearly with $\rho$~\cite{NocedalWright}.
 
 \subsection{The method of multipliers}\label{subsec:al-method}
-The augmented Lagrangian (AL) method---also known as the \emph{method of multipliers}---combines the Lagrangian idea with a quadratic penalty to achieve both feasibility pressure and meaningful multiplier estimates.\cite{NocedalWright}
-For equality constraints $h(\bm{x})=\bm{0}$, the classical augmented Lagrangian reads
+The method of multipliers combines the first-order constraint terms with a quadratic penalty~\cite{NocedalWright}.
+For equalities $h(\bm{x})=\bm{0}$ the augmented Lagrangian (AL) is
 \begin{equation}
 \label{eq:al-equality}
   \mathcal{L}_\rho(\bm{x},\bm{\nu})
@@ -186,7 +186,7 @@ For equality constraints $h(\bm{x})=\bm{0}$, the classical augmented Lagrangian 
 \end{equation}
 Compared to the pure quadratic penalty, the linear term $\bm{\nu}^\top h(\bm{x})$ acts as a correction that steers stationary points of the penalized subproblems toward KKT points without requiring $\rho\to\infty$.
 
-For inequality constraints, a common construction introduces a multiplier $\lambda_i\ge 0$ and penalty coefficient $\rho_i>0$ per constraint.\cite{Atamna2016,DufosseHansen} The corresponding AL function can be written in a compact ``positive-part'' form,
+For inequality constraints, a common construction introduces a multiplier $\lambda_i\ge 0$ and penalty coefficient $\rho_i>0$ per constraint~\cite{Atamna2016,DufosseHansen}. The corresponding AL function can be written in a compact ``positive-part'' form,
 \begin{equation}
 \label{eq:al-inequality-prox}
   H(\bm{x},\bm{\lambda},\bm{\rho})
@@ -205,13 +205,13 @@ which is equivalent (per constraint) to the piecewise definition
     -\dfrac{\lambda_i^2}{2\rho_i}, & \lambda_i + \rho_i g_i(\bm{x}) < 0.
   \end{cases}
 \end{equation}
-The second branch is constant in $\bm{x}$; hence, once constraint $i$ is sufficiently satisfied (roughly $g_i(\bm{x})<-\lambda_i/\rho_i$), it stops influencing the search. Moreover, if $g_i$ is differentiable, $H_i$ is continuously differentiable because the derivative of the first branch w.r.t.\ $g_i$ equals $\lambda_i+\rho_i g_i$, which vanishes at the switching point.\cite{DufosseHansen}
+The penalty contribution is constant for $g_i(\bm{x})<-\lambda_i/\rho_i$. At the switching point the derivative with respect to $g_i$ from the quadratic branch is $\lambda_i+\rho_i g_i=0$. Thus $H_i$ is continuously differentiable whenever $g_i$ is continuously differentiable~\cite{DufosseHansen}.
 
 This formulation subsumes quadratic penalties. Setting $\bm{\lambda}=\bm{0}$ in~\eqref{eq:al-inequality-prox} yields
 \(
 H(\bm{x},\bm{0},\bm{\rho}) = f(\bm{x}) + \frac{1}{2}\sum_i \rho_i\,\pos{g_i(\bm{x})}^2,
 \)
-which corresponds to a quadratic penalty with coefficients $c_i=\rho_i/2$.\cite{DufosseHansen} From this perspective, AL can be seen as ``quadratic penalty + adaptive linear correction'' via the multipliers.
+This is the quadratic penalty with $c_i=\rho_i/2$.
 
 Augmented Lagrangian methods are typically implemented with an outer loop on $(\bm{\lambda},\bm{\rho})$. Each outer iteration carries out an inner minimization on $\bm{x}$:
 \par
@@ -242,13 +242,15 @@ Augmented Lagrangian methods are typically implemented with an outer loop on $(\
 \end{algorithmic}
 \end{algorithm}
 
-The key practical feature is that $\bm{\rho}$ is increased only when needed; ideally, multipliers approach KKT values while penalty coefficients remain moderate, preventing ill-conditioning.\cite{NocedalWright}
-In black-box settings, the inner minimization can be carried out by any suitable unconstrained optimizer, and the outer updates are driven by the constraint values observed at the current incumbent iterate.
+The projection in the multiplier step resets an inequality multiplier to zero when its constraint has sufficient slack. Under the update above, the penalty stays fixed whenever violation falls sufficiently~\cite{NocedalWright}.
 
-\subsection{The effect of augmentation on dual ascent}\label{subsec:al-limitations}
-Dual ascent alternates between minimizing the Lagrangian at a fixed multiplier and updating that multiplier from the constraint violation. When a small multiplier change switches the inner minimum between two wells, the iterates can cross the feasible set repeatedly. A quadratic term can stabilize the minimization. A large coefficient also makes the inner problem poorly conditioned near a narrow feasible valley \cite{NocedalWright,DufosseHansen}.
-
-We compare the two updates on a convex quadratic and a double well. For each example we measure feasibility and stationarity at the same iterate.
+\subsection{Primal and multiplier updates with affine equalities}\label{subsec:al-limitations}
+To separate the effect of the quadratic term from the amount of work per update, let $c(x)=0$ denote the scalar equality in each experiment. Starting from $\lambda_0=0$, we hold $\lambda$ fixed during the primal steps and update it at the resulting point:
+\[
+ x^+=x-\alpha\bigl(\nabla f(x)+(\lambda+\rho c(x))\nabla c(x)\bigr),
+ \qquad \lambda^+=\lambda+\eta c(x_{\rm last}).
+\]
+The primal--dual gradient method takes a single step with $\rho=0$. The augmented method takes several steps and uses $\eta=\rho>0$.
 
 \subsubsection{A convex quadratic program (case A)}\label{subsubsec:case-a}
 We consider the equality-constrained quadratic program
@@ -259,12 +261,7 @@ We consider the equality-constrained quadratic program
     \text{s.t.}\quad & x_1 + x_2 = 1.
   \end{aligned}
 \end{equation}
-The constrained optimum is $\bm{x}^\star=(1,0)$ with $f^\star=2$.
-The first algorithm takes one primal gradient step of size 0.1 and
-a multiplier step of size 0.3. This is a primal--dual iteration. Exact
-dual ascent would require minimizing the Lagrangian at a fixed multiplier.
-The augmented method takes up to 50 primal steps of size 0.1 per
-multiplier update, with $\rho=1$.
+The KKT equations give $\bm{x}^\star=(1,0)$, $f^\star=2$ and $\lambda^\star=2$. Both methods start at $(0,0)$ with $\alpha=0.1$. The primal--dual iteration takes $\eta=0.3$. The augmented method takes up to 50 primal steps per multiplier update with $\rho=1$.
 
 \Cref{fig:case-a-trajectory} shows the iterates in the $(x_1,x_2)$ plane. From the same initialization, the augmented approach moves quickly toward feasibility and then progresses along the constraint toward the constrained minimizer.
 
@@ -321,7 +318,7 @@ updates and 946 gradient evaluations (\cref{fig:case-b-comparison}).
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{results/lagrangian_comparison/case_b_nonconvex/08_comparison.png}
-  \caption{Case B: trajectories (dual ascent vs.\ AL).}
+  \caption{Case B. Primal--dual gradient and augmented Lagrangian trajectories.}
   \label{fig:case-b-comparison}
 \end{figure}
 
@@ -342,11 +339,11 @@ attained outside the feasible set. At any feasible point $f=1+x_2^2\ge1$.
   \end{tabular}
 \end{table}
 
-The failure mode of the standard Lagrangian in Case B can be understood by examining the merit functions along the slice $x_2=0$. Along this line, the constrained optimum corresponds to $x_1=0$, while the original objective has minima at $x_1=\pm 1$. For a fixed multiplier $\lambda$, the standard Lagrangian
+On the slice $x_2=0$, the unaugmented Lagrangian
 \begin{equation}
   \mathcal{L}(x_1,0;\lambda) = (x_1^2-1)^2 + \lambda x_1
 \end{equation}
-tilts the two wells but does not eliminate infeasible local minimizers. By contrast, the augmented Lagrangian adds a quadratic term,
+has second derivative $-4$ at zero for every multiplier. When $\lambda\ne0$, zero is not stationary. When $\lambda=0$, it is a strict maximum along the slice. The augmented Lagrangian is
 \begin{equation}
   \mathcal{L}_\rho(x_1,0;\lambda) = (x_1^2-1)^2 + \lambda x_1 + \frac{\rho}{2}x_1^2,
 \end{equation}
@@ -412,15 +409,7 @@ continues to decay at its own rate.
 \FloatBarrier
 \subsection{Adapting penalties during evolutionary search}
 
-A static penalty method optimizes
-$f(x)+\rho\sum_i \max(0,g_i(x))^2$ with a fixed $\rho>0$.
-In comparison-based evolutionary search, this approach is brittle:
-if $\rho$ is too small, infeasible points may dominate the ranking and the mean drifts outside;
-if $\rho$ is too large, the induced landscape becomes sharply curved near the boundary,
-reducing the probability of producing successful steps and triggering premature step-size decrease.
-The adaptive AL mechanism addresses this trade-off by separately adapting
-(i) multipliers $\lambda$, which set the directional pressure toward feasibility,
-and (ii) penalties $\omega$, which control the curvature and conditioning of the penalized landscape.
+With a fixed penalty, CMA-ES ranks samples by $f(x)+\rho\sum_i\pos{g_i(x)}^2$. Near an active boundary the squared violation has zero slope. The linear term of the augmented Lagrangian can supply a nonzero slope there, while the penalty sets the curvature of the scalar contribution.
 
 Consider one differentiable constraint $g(x)\le0$. A nonnegative
 multiplier adds a term $\lambda\nabla g(x)$ to the gradient on the
@@ -474,7 +463,7 @@ as the double well illustrates.
 
 \section{Constraint handling in CMA-ES}\label{sec:al-cma-es}
 
-Following \cite{ArnoldPorter2015,Atamna2016}, we write the multipliers as $\gamma$ and the penalty coefficients as $\omega$. This leaves $\lambda$ for the population size in CMA-ES.
+We denote the multipliers by $\gamma$ and the penalty coefficients by $\omega$~\cite{ArnoldPorter2015,Atamna2016}. This leaves $\lambda$ for the population size in CMA-ES.
 
 \subsection{Ranking offspring by the augmented Lagrangian}
 
@@ -634,7 +623,7 @@ reparameterization is also possible, as shown in
 
 \subsection{Conditions for almost sure linear convergence}
 
-\cite{Atamna2017} analyze the convergence of an augmented-Lagrangian evolution strategy
+Atamna et al.~\cite{Atamna2017} analyze the convergence of an augmented-Lagrangian evolution strategy
 under multiple active linear inequality constraints using a Markov-chain framework.
 They adopt the notion of almost sure linear convergence:
 a sequence $(X_t)$ converges linearly to $x_{\mathrm{opt}}$ if there exists $CR>0$ such that
@@ -660,11 +649,11 @@ expressed in terms of positive Harris recurrence and integrability properties
 of the associated homogeneous Markov chain.
 
 Complementing this theory,
-\cite{Atamna2016} report empirical linear convergence of a
+Atamna et al.~\cite{Atamna2016} report empirical linear convergence of a
 $(\mu/\mu_w,\lambda)$-MSR-CMA-ES variant with augmented Lagrangian handling
 on linearly constrained convex quadratics and ill-conditioned test functions,
 emphasizing the importance of covariance adaptation.
-Finally, \cite{ArnoldPorter2015} provide a mechanistic stability condition:
+Arnold and Porter~\cite{ArnoldPorter2015} discuss the stability of the penalty update. In their analysis,
 the penalty parameter $\omega$ must remain in a regime that avoids excessive ill-conditioning
 while still being large enough to prevent stagnation;
 their multiplicative update is designed to keep $\omega$ away from extreme values
@@ -695,7 +684,7 @@ ranking function changes over time and the reported endpoint is the
 final distribution mean. The tables give separate medians of $f$, $g$
 and evaluation count. A run counts as feasible when the true
 $g\le10^{-4}$. With five runs one endpoint changes that rate by twenty
-percentage points. The single-run illustrations track the mean. The
+percentage points. The update illustrations use the distribution mean. The
 comparison plots show the median distance of the best-ranked offspring
 in each generation, carrying forward the final distance for shorter
 trajectories until the end of the first seed's trace.
@@ -810,7 +799,7 @@ stationarity at $\bm{x}^\star$ yields
 so $\lambda^\star=2$. This value will be used below to interpret the evolution of the AL multiplier.
 
 \textbf{Convergence and feasibility behavior.}
-We compare five strategies: \emph{Vanilla (no CH)} (ignoring $g$), \emph{Death Penalty}, \emph{Static} ($\beta=1$), \emph{Adaptive Penalty}, and \emph{AL-CMA-ES}.\cite{DufosseHansen,Atamna2016} The median convergence curves in \cref{fig:exp-linear-convergence} show that the vanilla baseline rapidly approaches the unconstrained minimizer $\bm{0}$ and then stagnates at distance $\norm{\bm{0}-\bm{x}^\star}_2=1$. The static penalty ($\beta=1$) similarly stagnates at a nonzero distance because the penalty is too weak to enforce feasibility.
+The five strategies use the same sphere objective. The unconstrained baseline approaches the origin, one unit from the constrained solution. The fixed quadratic penalty ($\beta=1$) converges to a point halfway between them (\cref{fig:exp-linear-convergence}). The other strategies use a fixed cost for any violation, an adaptive squared penalty, or an augmented Lagrangian~\cite{DufosseHansen,Atamna2016}.
 
 This plateau can be explained analytically: restricting to $x_2=\cdots=x_{10}=0$ and $x_1\le 1$, the static penalty objective is
 \(
@@ -824,7 +813,7 @@ which is minimized at $x_1=\beta/(1+\beta)$. For $\beta=1$, this gives $x_1=0.5$
   \label{fig:exp-linear-convergence}
 \end{figure}
 
-To separate objective progress from feasibility enforcement, \cref{fig:exp-linear-feasibility} reports the constraint value $g(\bm{x})$ over the search.Death penalties enforce feasibility by construction, so $g(\bm{x})$ stays at or below zero after a brief transient, which can also maintain a nonzero slack even though the optimum lies on the active boundary. In contrast, AL-CMA-ES reduces $g(\bm{x})$ progressively and reaches the boundary after an initial phase in which objective improvement and feasibility are balanced; once the violation is close to zero, its distance to $\bm{x}^\star$ contracts rapidly. The adaptive penalty attains feasibility early as its penalty factor grows, but this comes with a strong dependence on the penalty update dynamics.
+The death penalty adds $10^{10}$ to the objective of every infeasible offspring. This puts feasible samples first at the objective scales seen here. If the entire population violates the constraint, the common surcharge leaves its ranking unchanged. \Cref{fig:exp-linear-feasibility} tracks the signed constraint value of each generation's best-ranked offspring for a single seed.
 
 \begin{figure}[!htbp]
   \centering
@@ -849,12 +838,10 @@ To separate objective progress from feasibility enforcement, \cref{fig:exp-linea
     \bottomrule
   \end{tabular}
 \end{table}
-Terminal statistics in \cref{tab:exp-linear-summary} summarize this trade-off. While vanilla and static penalties terminate early, they do so at infeasible stationary points of their respective merit functions. Among the feasible methods, AL-CMA-ES reaches the constrained solution with fewer objective evaluations (median 2930) than both the death-penalty baseline (median 5840) and the adaptive penalty scheme (median 4530). This gap is consistent with \cref{fig:exp-linear-feasibility}: death penalties effectively ignore infeasible samples and therefore adapt more slowly when the feasible region has small probability under the sampling distribution, whereas AL-CMA-ES can use constraint information to drive $g(\bm{x})$ toward zero and then refine along the active boundary.
+In \cref{tab:exp-linear-summary}, the unconstrained and static methods stop early at infeasible points. All five endpoints are feasible for each of the other three methods. Their median offspring counts are 2,930 for AL-CMA-ES, 4,530 for the adaptive penalty and 5,840 for the death penalty.
 
 \textbf{Sensitivity to static penalties.}
-The analytical expression $g(\bm{x})=1/(1+\beta)$ for the static penalty minimizer on this benchmark illustrates a broader practical issue: to achieve a terminal feasibility tolerance $g(\bm{x})\le 10^{-4}$ using a fixed quadratic penalty, one requires $\beta\ge 10^4-1$. In more realistic black-box problems, the effective scaling of $g$ is typically unknown, so selecting $\beta$ is difficult without extensive tuning.
-
-This effect is visible in the single-run sensitivity analysis of \cref{fig:exp-linear-sensitivity}. Small values such as $\beta=1$ and $\beta=10^3$ converge quickly but to infeasible stationary points of the penalized objective, while large values ($\beta\ge 10^6$ here) recover feasibility and high-accuracy convergence. In contrast, AL-CMA-ES achieves comparable accuracy without hand-selecting a penalty magnitude, which motivates the use of multiplier-based mechanisms in constrained black-box settings.\cite{NocedalWright,DufosseHansen}
+At the exact fixed-penalty minimizer, $g(\bm{x})=1/(1+\beta)$. Meeting $g(\bm{x})\le 10^{-4}$ requires $\beta\ge 9999$. Among the four coefficients tested in \cref{fig:exp-linear-sensitivity}, only $10^6$ and $10^9$ meet this analytic threshold. The figure shows how quickly a single run approaches the boundary for each coefficient.
 
 \begin{figure}[!htbp]
   \centering
@@ -864,7 +851,7 @@ This effect is visible in the single-run sensitivity analysis of \cref{fig:exp-l
 \end{figure}
 
 \textbf{Adaptive penalty dynamics.}
-The adaptive penalty method avoids selecting a single fixed $\beta$ by increasing the penalty coefficient when the search distribution remains infeasible. \Cref{fig:exp-linear-adaptive} illustrates this mechanism on a representative run: the distance to $\bm{x}^\star$ decreases steadily, while the penalty coefficient grows by many orders of magnitude (reaching $\beta\approx 10^{13}$ in this run) before feasibility is reliably enforced. This behavior explains why adaptive penalties can achieve feasibility without manual tuning on simple problems, yet may become numerically stiff: once $\beta$ is very large, the merit function is dominated by the constraint term, and further progress is governed by a near-feasibility regime that resembles a death-penalty behavior.
+The adaptive baseline starts at $\beta=1$ and doubles the coefficient after each generation whose updated mean violates the constraint. Once a generation becomes feasible, the coefficient retains its current value until the next violation. This rule preserves information about past violations through the coefficient alone.
 
 \begin{figure}[!htbp]
   \centering
@@ -950,7 +937,7 @@ The last scenario introduces a non-smooth inequality constraint with a gradient 
     \end{cases}
   \end{aligned}
 \end{equation}
-The feasible set is $\{x_1\le 0\}$ and the constrained optimum is $\bm{x}^\star=\bm{0}$ with $f(\bm{x}^\star)=1$. We initialize at $\bm{x}^{(0)}=0.5\,\bm{1}$ with $\sigma_0=0.5$ and use a budget of 10\,000 evaluations. \Cref{fig:exp-nonsmooth-constraint} visualizes the kink at $x_1=0$, which is known to induce oscillatory multiplier updates and to motivate surrogate or smoothing strategies in augmented Lagrangian schemes.\cite{DufosseHansen}
+The feasible set is $\{x_1\le0\}$. The optimum is $\bm{x}^\star=\bm{0}$ with $f(\bm{x}^\star)=1$. We start at $\bm{x}^{(0)}=0.5\,\bm{1}$ with $\sigma_0=0.5$ and a budget of 10,000 evaluations. The slope of $g$ falls from two to one at $x_1=0$ (\cref{fig:exp-nonsmooth-constraint})~\cite{DufosseHansen}.
 
 \begin{figure}[!htbp]
   \centering
@@ -959,7 +946,7 @@ The feasible set is $\{x_1\le 0\}$ and the constrained optimum is $\bm{x}^\star=
   \label{fig:exp-nonsmooth-constraint}
 \end{figure}
 
-We compare an adaptive penalty approach, standard AL-CMA-ES, and a surrogate-assisted AL variant. \Cref{fig:exp-nonsmooth-convergence} shows that the adaptive penalty decreases the distance to $\bm{x}^\star$ rapidly and achieves 100\% feasibility with a median of 2000 evaluations once evaluated at the distribution mean ($\texttt{xfavorite}$). Standard AL-CMA-ES progresses substantially more slowly, exhausts the evaluation budget in every run and is feasible in only one of the five runs (20\%): its final points oscillate across the kink, ending slightly on the infeasible side (median $g=4.7\times10^{-3}$, $f=0.9910$). The surrogate-assisted variant restores robustness within the AL framework, achieving 100\% feasibility (5/5 runs) and a steadily decreasing median distance, although it uses the full evaluation budget.
+The adaptive penalty gives five feasible final means and uses a median of 2,000 offspring. Both augmented methods reach the evaluation limit. The standard formulation gives one feasible mean out of five, with median $g=0.004706$ and median $f=0.991009$. Its lower objective accompanies a violation of the constraint. All five means for the affine surrogate satisfy the tolerance when evaluated with the original constraint.
 
 \begin{table}[!htbp]
   \centering
