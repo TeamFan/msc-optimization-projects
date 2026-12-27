@@ -56,7 +56,7 @@
 \end{center}
 \vspace{0.4em}
 
-\section{Kernel regression across agents}\label{sec:formulation}
+\section{Kernel regression with distributed observations}\label{sec:formulation}
 The same quadratic objective can be solved by exchanging estimates
 with neighbours or by sending local updates to a server. The choice
 affects the cost of consensus and the information exposed in each
@@ -65,7 +65,7 @@ of repeated local steps under client sampling. A final experiment
 asks how the number and type of releases affect accuracy when a
 single response is private.
 
-\paragraph{Centralized model.}
+\paragraph{Centralized reference model.}
 Let $(x_i,y_i)_{i=1}^n$ denote noisy scalar observations of an unknown one-dimensional function. We use the RBF kernel
 \begin{equation}
     k(x,z)=\exp\bigl(-(x-z)^2\bigr),
@@ -85,7 +85,7 @@ Since \eqref{eq:central-objective} is quadratic, the centralized optimizer is th
 \end{equation}
 which is exactly the linear system solved in the centralized reference computation.
 
-\paragraph{Distributed split and evaluation metrics.}
+\paragraph{Evaluation across agents.}
 For the distributed experiments, the first dataset is split over $a$ agents. If agent $i$ stores a local feature matrix $M_i$ and labels $y_i$, then the global objective is written as $F(\alpha)=\sum_{i=1}^a f_i(\alpha)$ with
 \begin{equation}
     f_i(\alpha)=
@@ -127,8 +127,8 @@ Although the reconstructed functions are visually close, the individual
 agents need not agree on their coefficients. The mean of the individual
 distances captures this disagreement.
 
-\section{Distributed optimization}\label{sec:distributed}
-\subsection{Algorithms, parameter choices and graph topology}
+\section{Optimization over a communication network}\label{sec:distributed}
+\subsection{Convergence on different network topologies}
 On an undirected network, distributed gradient descent (DGD) iterates
 \begin{equation}
     x_i^{k+1}=\sum_{j=1}^a w_{ij}x_j^k-\eta\nabla f_i(x_i^k),
@@ -147,16 +147,14 @@ gives the corresponding parameters for each method.
 
 \input{tables/table_theory.tex}
 
-
-
-\paragraph{Line graph.}
+\paragraph{Communication along a line.}
 The first benchmark uses a line graph with $a=5$ agents. Figure~\ref{fig:line-convergence} shows the resulting convergence curves. After $3000$ iterations, DGD stops at a mean optimality gap of \num{1.4853e-1}, GT reaches \num{8.5918e-4}, dual decomposition reaches \num{4.1365e-6}, and ADMM with $\beta=1$ reaches \num{1.8856e-14}. The fixed-step DGD recursion at a consensus point would require
 $\nabla f_i(x)=0$ for every agent. In general the local minimizers differ.
 For tracking, summing the updates and initializing $g_i^0=\nabla f_i(x_i^0)$
 preserves $\sum_i g_i^k=\sum_i\nabla f_i(x_i^k)$. At consensus and
 stationarity the global gradient then vanishes.
 
-\paragraph{Penalty selection.}
+\paragraph{Choice of penalty.}
 After 3,000 iterations the two middle penalties in
 Figure~\ref{fig:admm-beta}, $\beta=1$ and $10$, reach errors below
 $2\times 10^{-14}$. At the extremes, $\beta=0.1$ leaves error 0.00163
@@ -179,7 +177,7 @@ extremes but gives little information about which middle value to use.
     {\small\textbf{Figure \thefigure.} ADMM penalty sweep.\par}
 \end{minipage}
 
-\paragraph{Graph topology.}
+\paragraph{Effect of network connectivity.}
 In a separate topology comparison (Figure~\ref{fig:graph-topology}),
 the terminal DGD distances are 0.1483 on the line, 0.1377 on the
 small-world graph and 0.0702 on the complete graph. Tracking ends
@@ -194,7 +192,7 @@ Its rate still depends on the graph.
     \label{fig:graph-topology}
 \end{figure}
 
-\paragraph{Directed communication, losses, and push-sum.}
+\paragraph{Message loss on directed networks.}
 In Figure~\ref{fig:failures} directed DGD uses a row-stochastic
 matrix $R$. The asynchronous case drops each incoming nonlocal
 message with probability 0.2, renormalizes the row and activates each
@@ -202,7 +200,7 @@ agent with probability 0.8. Push-sum uses a different graph and
 reliable communication. The fixed-graph comparison below separates
 the effect of the weighting rule from the choice of edges.
 
-\paragraph{Trajectory scaling.}
+\paragraph{Scaling of the trajectories.}
 Figure~\ref{fig:scaling-trajectories} holds the budget at 200 DGD
 steps as $m=\lceil\sqrt{n}\rceil$. The number of agents rises from
 5 to 100, and the step falls from 0.001405 to $8.37\times10^{-6}$.
@@ -224,7 +222,7 @@ The final distances depend on all three choices.
     {\small\textbf{Figure \thefigure.} Scaling trajectories.\par}
 \end{minipage}
 
-\paragraph{Endpoint statistics.}
+\paragraph{Errors at the final iterate.}
 Figure~\ref{fig:scaling-endpoints} compresses the same study into final metrics and runtimes. The final metric improves from \num{1.8296} at $n=100$ to \num{0.9098} at $n=1000$, but then worsens to \num{1.9603}, \num{3.4531}, and \num{2.4861} for $n=3000$, $10000$, and $30000$. The recorded runtime rises from 0.00268 to 0.10237 seconds.
 Each size uses a fresh landmark draw and changes the coefficient
 dimension. Absolute errors across different bases therefore reflect
@@ -237,12 +235,10 @@ both the representation and the fixed iteration limit.
     \label{fig:scaling-endpoints}
 \end{figure}
 
-
-
 \FloatBarrier
 \input{tracking}
-\section{Federated learning}\label{sec:federated}
-\subsection{Local updates, participation and objective error}
+\section{Federated estimation of kernel coefficients}\label{sec:federated}
+\subsection{Effect of local training on the global objective}
 The second dataset has five clients with local samples $(X_c,Y_c)$. The server aggregates their model updates. In FedAvg, client $c$ starts round $t$ from the current server model $\alpha^t$ and performs $E$ local gradient steps on batches of size $B$,
 \begin{equation}
     \alpha_{c,\ell+1}=\alpha_{c,\ell}-\eta_t \nabla f_{B_\ell,c}(\alpha_{c,\ell}),
@@ -265,7 +261,6 @@ $B$ observations. At $C=5$ and $E=50$ the full-batch run processes
 450,000. Partial participation changes the distribution of the aggregate
 as well as the work per communication round.
 
-
 \begin{figure}[!htb]
     \centering
     \begin{subfigure}[t]{0.48\linewidth}
@@ -279,10 +274,10 @@ as well as the work per communication round.
     \caption{Baseline FedAvg experiments.}
     \label{fig:fedavg-mandatory}
 \end{figure}
-\paragraph{Baseline FedAvg behavior.}
+\paragraph{FedAvg with full participation.}
 The baseline federated experiments use $B=20$, $C=5$, and $E\in\{1,5,50\}$ under constant and diminishing learning rates. Figure~\ref{fig:fedavg-mandatory} reports the two corresponding plots. For the constant rate, increasing the local computation budget is uniformly beneficial: the final objective error drops from \num{2.5923} at $E=1$ to \num{8.8405e-2} at $E=5$ and to \num{5.7480e-4} at $E=50$. With the diminishing schedule, the initial progress is slower but the long-horizon behavior is slightly smoother, and the $E=50$ run ends at \num{5.5814e-4}. This is exactly the comparison predicted by the standard smooth-convex analysis: constant rates can perform very well at a finite horizon, whereas diminishing rates are the standard route to asymptotic accuracy.
 
-\paragraph{Reduced batch size and client participation.}
+\paragraph{Sampling clients and mini-batches.}
 Further comparisons vary the batch size and the number of participating clients. Figure~\ref{fig:fedavg-extra} isolates this effect within FedAvg. Lowering the batch size from $20$ to $15$ while keeping all five clients already worsens the best $E=50$ final error from \num{5.7480e-4} to \num{1.9502e-3}. Reducing the active clients to $C=3$ is much more damaging: the $B=15$, $C=3$, $E=50$ run finishes at \num{1.7102e-1}. These runs show that local computation alone is not enough; stable progress also depends on how much data each round actually aggregates.
 
 \begin{figure}[!htb]
@@ -299,7 +294,7 @@ Further comparisons vary the batch size and the number of participating clients.
     \label{fig:fedavg-extra}
 \end{figure}
 
-\paragraph{Control variates.}
+\paragraph{Variance reduction with control variates.}
 The natural correction for client drift is SCAFFOLD, whose local update subtracts a client control variate and adds a global one,
 \begin{equation}
     \alpha_{c,\ell+1}
@@ -333,8 +328,8 @@ the next experiment pairs both methods on identical full batches.
 \FloatBarrier
 \input{clients}
 \FloatBarrier
-\section{Noisy consensus and label privacy}\label{sec:dp}
-\subsection{Noisy updates and the cost of disclosure}
+\section{Protecting labels during consensus}\label{sec:dp}
+\subsection{Estimation error from noisy communication}
 On the first dataset each agent broadcasts its current vector plus
 independent Laplace noise of scale $\nu_k$ per coordinate. Following
 the static-consensus construction of Wang and Nedi\'c
@@ -371,7 +366,7 @@ At 3,000 steps $\sum\alpha_k^2/\gamma_k=\num{4.2484e-3}$ and
 $\sum\alpha_k/\nu_k=276.64$ at $\epsilon=1$. Summability alone
 does not specify a privacy budget.
 
-\paragraph{Baseline.}
+\paragraph{Errors under the baseline protocol.}
 Figure~\ref{fig:dp-tradeoff} compares mean local coefficient errors.
 At the final iteration the baseline error is 0.2051 with no added
 noise and 0.2095, 0.2449 and 2.0064 for $\epsilon=10,1,0.1$.
@@ -401,7 +396,7 @@ of noise, so the terminal distance also reflects incomplete convergence.
 \FloatBarrier
 \input{label_privacy}
 
-\paragraph{Dependence on the budget.}
+\paragraph{Sensitivity to the privacy budget.}
 For a positive privacy budget $\varepsilon$, every feasible scale
 vector for the unit budget maps to a feasible one by division by
 $\varepsilon$. Multiplication gives the inverse map. This bijection
@@ -416,7 +411,7 @@ with $b=0$ because the noiseless solve returns the pooled minimizer.
 The large difference between the protocols at a unit budget thus
 persists under a common tightening of the budget.
 
-\paragraph{Implications.}
+\paragraph{Implications for protocol choice.}
 Each comparison controls a different resource. Scaling improves tracking
 after curvature information has been shared. Control variates reduce
 variation across client selections at a fixed number of local steps.

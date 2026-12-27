@@ -1,4 +1,4 @@
-\subsection{Step stability and a common change of coordinates}
+\subsection{Stability of gradient tracking under rescaling}
 \label{sec:tracking}
 For quadratic losses a spectral calculation separates the effect of the
 step size from that of the coordinates. Put $M=W\otimes I_m$ and
@@ -45,7 +45,7 @@ scaled stability limit it takes 305 rounds. Without scaling, even the
 spectrally selected step ends at $5.43\times10^{-4}$ after 3,000 rounds.
 The coordinate change accounts for most of the gain.
 
-\paragraph{Tracking on fixed directed edges.}
+\paragraph{Gradient tracking on a fixed directed graph.}
 To retain the edges of directed DGD, set $C_{ij}=R_{ij}/\sum_kR_{kj}$.
 Push-sum mixes the numerator and the normalizing mass with $C$.
 For tracking, mix the primal vectors with $R$ and the trackers with $C$.
