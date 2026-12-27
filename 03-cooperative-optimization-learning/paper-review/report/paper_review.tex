@@ -37,7 +37,6 @@
 \begin{document}
 
 \maketitle
-%\small
 
 \section{Iteration limits in quadratic minimization}
 
@@ -50,9 +49,9 @@ of iterations. The momentum step gives AGD fewer updates. Comparing
 its sixth iterate with the ninth iterate of GD reverses the ranking
 across part of the condition-number range in their Table~III.
 
-We examine the contraction argument, replicate the ranking in a
-numerical model and ask how much it varies across individual quadratic
-programs. A spectral calculation isolates the roles of initial direction
+We derive the contraction factor for each eigendirection and compare
+the two methods on paired quadratic programs. A ranking by median gap
+can conceal substantial variation across instances. A spectral calculation isolates the roles of initial direction
 and curvature. On a kernel regression problem it also provides a benchmark
 for a prescribed sequence of nine nonconstant steps.
 
@@ -79,7 +78,7 @@ The gradient and Hessian of the objective are
 \qquad
 \nabla^2 f(x)=Q.
 \]
-Hence, in the notation of the lecture notes, $f \in S^1_{m,L}(\reals^n)$ whenever $Q \succ 0$, with
+For $Q\succ0$, the Rayleigh quotient bounds the curvature between $m$ and $L$, where
 \[
 m:=\lambda_{\min}(Q), \qquad L:=\lambda_{\max}(Q), \qquad \kappa:=\frac{L}{m}.
 \]
@@ -147,8 +146,11 @@ When $Q\succ0$ the operator norm is
 $\rho=\max\{|1-\alpha m|,|1-\alpha L|\}$.
 Balancing the two endpoint magnitudes minimizes this norm and gives
 $\rho=(\kappa-1)/(\kappa+1)$ for the GD step above. Consequently
-$\|e^t\|_2\le\rho^t\|e^0\|_2$ and the objective gap contracts by at
-most $\rho^{2t}$ relative to its initial value. The same spectral
+$\|e^t\|_2\le\rho^t\|e^0\|_2$ and
+$f(x^t)-f(x^\star)\le\rho^{2t}(f(x^0)-f(x^\star))$.
+Indeed, $f(x)-f(x^\star)=\tfrac12(x-x^\star)^\top Q(x-x^\star)$,
+and the same iteration multiplies the square root of each directional
+contribution by at most $\rho$. The same spectral
 interval supplies the parameters of AGD. Both choices presume that
 the relevant bounds are available before the first update.
 
@@ -278,7 +280,7 @@ $d\backslash\kappa$ & 1.5 & 2 & 3 & 5 & 10 & 20 & 50\\
 \end{tabular}
 \end{table}
 
-The first row admits an exact probability calculation. For
+For the first row, the unperturbed iteration admits an exact probability calculation. For
 $d=2$ let $D_j=\lambda_j(P_{6,\mathrm{AGD}}(\lambda_j)^2-
 P_{9,\mathrm{GD}}(\lambda_j)^2)$, ordering the smaller eigenvalue
 first. For $\kappa=5$ and $10$ we have $D_1>0>D_2$.
@@ -364,14 +366,14 @@ degree at most nine. Taking reciprocals of the nine roots in the
 $\lambda$ variable gives a sequence of gradient steps with this
 terminal polynomial.
 
-On the kernel instance the exact arithmetic gap is 2.36948, below both
+On the kernel instance the degree-nine polynomial gives a gap of 2.36948 in exact arithmetic, below both
 short-horizon values. This benchmark concerns the endpoint. Large
 intermediate factors can amplify perturbations, and the simulated
 comparison in Table~\ref{tab:kernel-results} covers only GD and AGD.
 The criterion also matters. For $d=2$ and $\kappa=50$ the mean gap
 over random directions is 0.300 for the minimax polynomial and 0.122
 for AGD. Minimizing the largest relative error leaves room for another
-method to achieve a smaller mean absolute error.
+method to achieve a smaller mean objective gap over initial directions.
 
 \paragraph{Implications for the choice of method.}
 The depth budget determines the stopping points, while the spectrum
