@@ -269,7 +269,6 @@ def save_stage_exports(stage: str, summary_df: pd.DataFrame, history_df: pd.Data
     )
     summary_export.to_csv(RESULTS_DIR / f"{stage}_summary.csv", index=False)
     history_export.to_csv(RESULTS_DIR / f"{stage}_history.csv", index=False)
-    summary_export[summary_export["is_reference"]].to_csv(RESULTS_DIR / f"{stage}_reference.csv", index=False)
 
 
 def project_simplex(v: np.ndarray) -> np.ndarray:
@@ -1204,13 +1203,6 @@ def create_stochastic_assets(summary_df: pd.DataFrame, history_df: pd.DataFrame)
     fig.tight_layout(rect=[0, 0, 1, 0.9])
     fig.savefig(RESULTS_DIR / "fig_stochastic_regimes.png", dpi=180)
     plt.close(fig)
-
-    noisy_best = select_best_rows(
-        grouped[(grouped["batch_size"] == 32) & (grouped["noise_mode"] == "gaussian")],
-        ["problem", "algorithm"],
-        "mean_final_gap",
-    ).sort_values(["problem", "algorithm"])
-    noisy_best.to_csv(RESULTS_DIR / "stochastic_noisy_table.csv", index=False)
 
     regime_rows: list[pd.DataFrame] = []
     for problem_name in ["svm_digits_even_odd", "logistic_digits_even_odd"]:

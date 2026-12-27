@@ -75,12 +75,11 @@ interpolated query retains, which yields a rate of order $1/T$ with
 linearly increasing output weights when the interpolation coefficient
 is bounded away from one.
 
-The numerical study asks two questions that the bounds leave open.
-Does a smaller objective gap change the number of correct predictions?
-Does the preferred batch size depend on whether one counts iterations
-or sample gradients? We use separate lower and upper bounds on the
-optimal values to distinguish differences between methods from errors
-in a long-run numerical reference.
+The experiments compare objective error with classification accuracy.
+They also compare batch sizes at fixed iteration count and at equal
+sample cost. Separate lower and upper bounds on the optimal values
+distinguish differences between methods from the error of the numerical
+reference.
 
 Let $(x_t)_{t\ge 1}$ be a sequence in $\R^d$, let $(\gamma_t)_{t\ge 1}$ be a positive sequence, and let $(\beta_t)_{t\ge 1}$ be a sequence in $[0,1]$. For every $t\ge 1$, define
 \[
@@ -364,7 +363,7 @@ Taking $x=x^*$ and invoking Theorem~\ref{thm:ergodic} yields
 
 \begin{proposition}[Weighted-average mirror descent]
 \label{prop:mirror-descent}
-Let $H$ be a mirror map compatible with $\X$, assume that $H$ is $K$-strongly convex with respect to $\norm{\cdot}$, let $x_1 \in \X \cap \operatorname{int}(\dom H)$, and assume that $x^* \in \X \cap \dom H$. Consider the update
+Let $H$ be a mirror map compatible with $\X$, assume that $H$ is $K$-strongly convex on $\X\cap\dom H$ with respect to $\norm{\cdot}$, let $x_1 \in \X \cap \operatorname{int}(\dom H)$, and assume that $x^* \in \X \cap \dom H$. Consider the update
 \[
     x_{t+1}
     =
@@ -628,7 +627,7 @@ where we used $\sum_{t=1}^T t^{-1/2} \le 2\sqrt{T}$. Dividing by $T$ gives the c
 
 \begin{proposition}[Weighted-average AdaGrad-Norm]
 \label{prop:adagrad}
-Assume that $\X \subset \R^d$ is equipped with the Euclidean norm, choose $\gamma_t=1$, and consider
+Equip $\X$ with the Euclidean norm, fix $\gamma>0$, set $\gamma_t=1$ and consider
 \[
     x_{t+1}
     =
@@ -660,7 +659,7 @@ then
         \frac{R^2}{2\gamma} + \gamma
     \right)\frac{L}{\sqrt{T}}.
 \]
-Choosing $\gamma = R/\sqrt{2}$ gives
+For $R>0$, choosing $\gamma = R/\sqrt{2}$ gives
 \[
     f(\bar{x}_T)-f(x^*) \le RL\sqrt{\frac{2}{T}}.
 \]
@@ -751,7 +750,7 @@ which proves the claim.
 
 \begin{proposition}[Weighted-average stochastic mirror descent]
 \label{prop:stochastic-md}
-Let $H$ be a mirror map compatible with $\X$, assume that $H$ is $K$-strongly convex with respect to $\norm{\cdot}$, let $x_1 \in \X \cap \operatorname{int}(\dom H)$, and assume that $x^* \in \X \cap \dom H$. Define
+Let $H$ be a mirror map compatible with $\X$, assume that $H$ is $K$-strongly convex on $\X\cap\dom H$ with respect to $\norm{\cdot}$, let $x_1 \in \X \cap \operatorname{int}(\dom H)$, and assume that $x^* \in \X \cap \dom H$. Define
 \[
     x_{t+1}
     =
@@ -903,7 +902,7 @@ Since $\gamma_t=1$, Proposition~\ref{prop:stochastic-transfer} gives the bound o
 
 \begin{proposition}[Weighted-average stochastic AdaGrad-Norm]
 \label{prop:stochastic-adagrad}
-Assume that $\X$ is Euclidean, choose $\gamma_t=1$, and consider
+Equip $\X$ with the Euclidean norm, fix $\gamma>0$, set $\gamma_t=1$ and consider
 \[
     x_{t+1}
     =
@@ -924,7 +923,7 @@ then
         \frac{R^2}{2\gamma} + \gamma
     \right)\frac{\sigma}{\sqrt{T}}.
 \]
-Choosing $\gamma=R/\sqrt{2}$ gives
+For $R>0$, choosing $\gamma=R/\sqrt{2}$ gives
 \[
     \E[f(\bar{x}_T)-f(x^*)] \le R\sigma\sqrt{\frac{2}{T}}.
 \]
@@ -995,7 +994,10 @@ $3\cdot10^1$. A pilot selects the scale with the smallest terminal
 training objective at $\beta=0$. The pilot lasts
 one tenth of the evaluation horizon with a minimum of 100 iterations.
 Its choice is shared across interpolation rules. The pilot and
-reference runs lie outside the horizons in the table.
+reference runs lie outside the horizons in the table. In the numerical
+AdaGrad update we add $10^{-12}$ to the sum of squared norms before
+taking the square root. The same summation by parts applies with
+$S_0=10^{-6}$ and $S_t^2=10^{-12}+\sum_{s=1}^t\norm{g_s}_2^2$.
 \begin{table}[!htbp]
     \centering
     \caption{Optimization problems in the experiments}
@@ -1131,11 +1133,12 @@ changes the step through $1-b^2$, so these comparisons assess the
 combined rule. None changes the two classification counts.
 
 \subsection{Choice of geometry for constrained problems}
-The geometry study isolates two settings in which non-Euclidean structure is expected to matter. The first is a simplex-constrained least-absolute-deviation problem,
+The first comparison fits a convex combination of 80 columns by
+least absolute deviations,
 \[
     \min_{w \in \Delta^{80}} \frac{1}{800}\norm{Aw-b}_1,
 \]
-where $A \in \R^{800 \times 80}$ has normalized columns and $b = Aw^* + \varepsilon$ with Laplace noise. The second is a logistic classification problem with $30$ coordinates whose scales grow geometrically from $10^0$ to $10^3$, together with the box constraint $[-5,5]^{30}$. On the simplex problem, Euclidean projected subgradient descent is compared to entropy mirror descent. On the ill-conditioned classification problem, Euclidean projected subgradient descent is compared to diagonal Mahalanobis mirror descent.
+where $A \in \R^{800 \times 80}$ has normalized columns and $b = Aw^* + \varepsilon$ with Laplace noise. The second is a logistic classification problem with $30$ coordinates whose scales grow geometrically from $10^0$ to $10^3$, together with the box constraint $[-5,5]^{30}$. The simplex comparison uses Euclidean projection and entropy mirror descent. The latter normalizes $x_{tj}\exp(-\gamma_t g_{tj})$ over coordinates, with a floor of $10^{-12}$ on $x_{tj}$ before taking logarithms. On the box we compare the Euclidean and diagonal metrics.
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.92\linewidth]{../results/fig_geometry_comparison.png}

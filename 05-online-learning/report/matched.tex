@@ -6,7 +6,7 @@ as a thousand single-sample updates. We compare a second allocation
 of computation. Fix a budget of $32\cdot1{,}437=45{,}984$ example
 gradients for each method. This allows 32 full gradients, 1,437
 batch-32 gradients or 45,984 individual gradients. The algorithms
-return the weighted mean through the final query point. Computing
+return $\bar x_T$, the weighted mean of the decisions $x_1,\ldots,x_T$. Computing
 a diagnostic loss on the entire training set lies outside the oracle
 budget and occurs only at the endpoint in this experiment.
 

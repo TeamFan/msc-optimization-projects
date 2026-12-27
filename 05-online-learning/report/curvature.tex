@@ -35,11 +35,16 @@ The weighted mean identity gives
  \Gamma_{t-1}\norm{\bar x_{t-1}-v}_2^2
  =\gamma_t\left(\norm e_2^2-\frac{\Gamma_t}{\Gamma_{t-1}}\norm d_2^2\right).
 \]
-Since $z_t-v=e-\beta_t d$, the term subtracted from the linear bound,
-in units of $\mu\gamma_t/2$, is at least
+Put $c_t=\Gamma_t/\Gamma_{t-1}>1$. Substituting
+$z_t-v=e-\beta_t d$ and the identity above, the amount subtracted
+from the linear bound, in units of $\mu\gamma_t/2$, is
 \[
- \norm e_2^2-2\beta_t\inner e d+\norm d_2^2
- =(1-\beta_t^2)\norm e_2^2+\norm{d-\beta_t e}_2^2.
+ \begin{aligned}
+ 2\inner{e-\beta_t d}{e}-\norm e_2^2+c_t\norm d_2^2
+ &= (1-\beta_t^2/c_t)\norm e_2^2
+     +c_t\norm{d-(\beta_t/c_t)e}_2^2\\
+ &\ge (1-b^2)\norm e_2^2 .
+ \end{aligned}
 \]
 At $t=1$ the assertion follows directly from strong convexity.
 

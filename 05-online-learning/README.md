@@ -39,8 +39,13 @@ latexmk -cd -pdf report/online_learning_report.tex
 
 The first command fits the SVM schedules, the deterministic family,
 the geometry comparisons and the stochastic sweeps. The 50,000-step
-reference runs supply the origin of the trajectory plots. The summary CSV
-columns ending in `objective_gap` use these reference values. Independent
+reference runs supply the origin of the trajectory plots. They have
+`is_reference=True` in the [SVM and deterministic](results/svm_summary.csv),
+[geometry](results/geometry_summary.csv) and [stochastic](results/stochastic_summary.csv)
+tables. The columns ending in `objective_gap` use these reference values.
+In the [best runs by regime](results/stochastic_regime_best.csv), filtering
+for `batch_size=32` and `noise_mode=gaussian` gives the six noisy settings.
+Independent
 primal and dual calculations in `bounds.py` supply lower and upper
 bounds for all five problems. Subtracting the lower bound gives the
 `gap_upper` column in the curvature and equal-budget experiments.
