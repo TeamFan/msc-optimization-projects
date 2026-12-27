@@ -46,7 +46,7 @@
 \DeclareMathOperator{\dom}{dom}
 
 \title{Weighted averaging and interpolated queries in convex optimization}
-\author{Xiangyu LUO}
+\author{Xiangyu Luo}
 \date{April 2026}
 
 \clubpenalty=10000
@@ -56,15 +56,14 @@
 
 \maketitle
 
-\section{From an online decision to a convex estimate}
+\section{Convergence of weighted averages from online decisions}
 
-An online method produces a sequence of decisions $x_t$. In convex
-optimization the point returned to the user is often a weighted mean
-of these decisions. At which point should the method query the next
-subgradient? An interpolation between $x_t$ and the current mean
-allows the oracle to track the output while keeping the update rule
-unchanged. This question links regret guarantees with the averaging
-schemes studied by
+\subsection{Subgradients at interpolated points}
+An online method generates decisions $x_t$, while its output in convex
+optimization is often a weighted mean of those decisions. Querying a
+subgradient between $x_t$ and the current mean connects the update
+to the point eventually returned. We study this choice of query using
+the averaging framework of
 \href{https://arxiv.org/abs/2405.15682}{Defazio et al. (2024)}.
 
 Let $f:\R^d\to\R$ be convex and $\X$ a nonempty closed convex set.
@@ -93,7 +92,7 @@ Let $(x_t)_{t\ge 1}$ be a sequence in $\R^d$, let $(\gamma_t)_{t\ge 1}$ be a pos
 \]
 and choose $g_t \in \partial f(z_t)$. Since $f$ is real-valued and convex on all of $\R^d$, its subdifferential is nonempty at every point, so this choice is legitimate. We also set $\Gamma_0 := 0$ and interpret $\Gamma_0 f(\bar{x}_0)$ as zero, so no explicit value of $\bar{x}_0$ is needed.
 
-\paragraph{Monotonicity.}
+To compare queries at two points, we use the following property.
 
 \begin{proposition}[Monotonicity of convex subgradients]
 \label{prop:monotonicity}
@@ -117,8 +116,7 @@ Adding them gives
 which is equivalent to the claimed inequality.
 \end{proof}
 
-\section{An inequality for interpolated queries}
-\subsection{Weighted averaging identities}
+\subsection{Identities for the weighted average}
 \label{sec:averaging}
 
 \begin{lemma}[Weighted averaging identities]
@@ -170,7 +168,7 @@ If $\beta_t<1$, one has $x_t-\bar{x}_t = (z_t-\bar{x}_t)/(1-\beta_t)$, and subst
 When $\beta_t=1$, one has $z_t=\bar{x}_t$. The second identity in Lemma~\ref{lem:averaging-identities} is then unnecessary.
 \end{remark}
 
-\subsection{One-step inequality and ergodic bound}
+\subsection{An error bound for interpolated queries}
 
 \begin{proposition}[One-step descent inequality]
 \label{prop:one-step}
@@ -296,7 +294,7 @@ The left-hand side telescopes to
 Since $\sum_{t=1}^T \gamma_t = \Gamma_T$, division by $\Gamma_T$ yields the result.
 \end{proof}
 
-\section{Deterministic updates}
+\section{Convergence with deterministic subgradients}
 \label{sec:deterministic}
 
 From now on, the algorithms are constrained to $\X$, so $x_t \in \X$ for every $t$. Since $\X$ is convex, this implies $\bar{x}_t, z_t \in \X$ for all $t\ge 1$.
@@ -362,7 +360,7 @@ Taking $x=x^*$ and invoking Theorem~\ref{thm:ergodic} yields
 \]
 \end{proof}
 
-\subsection{Mirror descent and projected subgradient descent}
+\subsection{Projected subgradient descent as mirror descent}
 
 \begin{proposition}[Weighted-average mirror descent]
 \label{prop:mirror-descent}
@@ -696,7 +694,7 @@ Since $\gamma_t=1$, Theorem~\ref{thm:ergodic} gives the first bound. If $\max_{1
 This proves the second estimate. The choice $\gamma = R/\sqrt{2}$ minimizes the prefactor.
 \end{proof}
 
-\section{Stochastic updates}
+\section{Convergence with stochastic subgradients}
 \label{sec:stochastic}
 
 We use deterministic positive weights and deterministic step
@@ -969,12 +967,11 @@ Hence
 Since $\gamma_t=1$, Proposition~\ref{prop:stochastic-transfer} yields the stated optimization estimate. The final bound follows by choosing $\gamma=R/\sqrt{2}$.
 \end{proof}
 
-
 \input{curvature}
 \section{Numerical experiments}
 \label{sec:experiments}
 
-\subsection{Experimental setup}
+\subsection{Evaluation protocol}
 Table~\ref{tab:problems} summarizes the data and feasible sets.
 The digits tasks assign even digits to $+1$ and odd digits to $-1$.
 The split is stratified by label with seed 0. Features are centered
@@ -1018,7 +1015,7 @@ reference runs lie outside the horizons in the table.
 \end{table}
 
 \input{objective}
-\subsection{SVM schedule study}
+\subsection{Interpolation schedules for hinge loss}
 The schedule study uses the \texttt{digits} even-versus-odd dataset with the constrained hinge-loss objective
 \[
     f(w) = \frac{\lambda}{2}\norm{w}_2^2 + \frac{1}{n}\sum_{i=1}^n \max\{0,1-y_i\inner{x_i}{w}\},
@@ -1081,7 +1078,7 @@ $c/t$ & $1-1/\sqrt{t}$ & 0.45319 & 0.26546 & 80.28 \\
 \end{tabular}
 \end{table}
 
-\subsection{Algorithm families and the effect of curvature}
+\subsection{Effect of curvature on the update rules}
 Projected subgradient descent uses $\gamma_t=c/\sqrt t$ for both
 its update and its average. Dual averaging and AdaGrad-Norm use
 unit output weights. Their step parameters are $c/\sqrt{t}$ in
@@ -1133,7 +1130,7 @@ Here dual averaging still has a smaller gap. Changing $b$ also
 changes the step through $1-b^2$, so these comparisons assess the
 combined rule. None changes the two classification counts.
 
-\subsection{Geometry comparison}
+\subsection{Choice of geometry for constrained problems}
 The geometry study isolates two settings in which non-Euclidean structure is expected to matter. The first is a simplex-constrained least-absolute-deviation problem,
 \[
     \min_{w \in \Delta^{80}} \frac{1}{800}\norm{Aw-b}_1,
@@ -1192,7 +1189,7 @@ still matters with acceleration. Progress from the diagonal
 mirror-descent gap of $2.24\times10^{-4}$ to numerical precision brings
 no additional correct test classifications.
 
-\subsection{Stochastic experiments}
+\subsection{Sensitivity to noisy gradients}
 We compare 1,000 queries with the full training set, 32 observations
 or one observation per query. Small batches are drawn uniformly with
 replacement. An additional batch-32 regime adds independent centered
