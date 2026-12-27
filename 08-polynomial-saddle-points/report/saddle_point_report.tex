@@ -23,16 +23,20 @@
 
 \newcommand{\R}{\mathbb{R}}
 
+\usepackage[hidelinks]{hyperref}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \begin{document}
 {\centering
 \Large\bfseries Report on \emph{The Saddle Point Problem of Polynomials}\par
 \vspace{0.15em}
-\normalsize Xiangyu LUO\par
+\normalsize Xiangyu Luo\par
 \normalsize March 2026\par
 }
 \vspace{0.1em}
 
-\section{Saddle inequalities and feasible sets}
+\section{Critical points of a polynomial saddle problem}
 The method of Nie, Yang and Zhou (\emph{The Saddle Point Problem of
 Polynomials}, arXiv:1809.01218) uses two global optimization problems
 to decide whether a stationary pair solves the game.
@@ -52,7 +56,7 @@ This viewpoint is useful in several settings. In zero-sum games, an equilibrium 
 
 Classical results rely on convexity in $x$, concavity in $y$, and compact convex feasible sets. Polynomial problems need not satisfy these hypotheses; saddle points may fail to exist, stationary points need not be global, and direct elimination is expensive. The computational goal is to find a saddle point when one exists and otherwise certify nonexistence.
 
-\paragraph{Polynomial constraints.}
+\paragraph{Semialgebraic feasible sets.}
 The feasible sets are basic semialgebraic sets:
 \[
 X=\{x \in \R^n : g_i(x)=0 \ (i \in E_1^X),\ g_i(x)\ge 0 \ (i \in E_2^X)\},
@@ -99,7 +103,7 @@ of a relaxation value with the optimum is a scalar statement. Extracting a
 representing measure additionally requires structure in the moment matrix,
 which the implementation tests through flat truncation.
 
-\section{Methods}
+\section{Global verification of candidate saddle points}
 The procedure alternates between candidate generation and global verification. Polynomial criticality equations first produce candidate points. Each candidate is then tested by the two one-sided optimization problems from the saddle-point definition. If one test fails, the optimizer of the failed subproblem yields an exclusion inequality, and the refined problem is solved again.
 
 \begingroup
@@ -129,7 +133,7 @@ The procedure alternates between candidate generation and global verification. P
 \end{algorithmic}
 \endgroup
 
-\paragraph{Step 1: upper-level candidate problem.}
+\paragraph{Generating candidates from the critical equations.}
 The upper-level problem minimizes $F(x,y)$ over $X\times Y$ while also imposing the stationarity and complementarity relations derived from $\lambda(x,y)$ and $\mu(x,y)$, together with any exclusion inequalities produced in earlier iterations. The criticality equations are
 \[
 \nabla_x F(x,y)-\sum_i \lambda_i(x,y)\nabla g_i(x)=0,
@@ -144,7 +148,7 @@ together with
 Solving this problem produces candidate points. At this stage they satisfy the polynomial
 criticality system, but not yet the global saddle inequalities.
 
-\paragraph{Step 2: lower-level verification.}
+\paragraph{Testing unilateral deviations.}
 To decide whether a candidate $(x^\ast,y^\ast)$ is genuine, one solves
 \[
 \vartheta_1(y^\ast):=\min_{x \in X} F(x,y^\ast),
@@ -169,7 +173,7 @@ so $\gamma(x^\ast,y^\ast)\geq 0$, and $\gamma(x^\ast,y^\ast)=0$ holds exactly wh
 satisfies the saddle inequalities. This step therefore supplies the global information missing from
 the KKT system.
 
-\paragraph{Step 3: exclusion inequalities.}
+\paragraph{Excluding failed candidates.}
 If verification fails, the optimizer of the failed lower-level problem yields a valid inequality
 that removes the current bad candidate while preserving every true saddle point.
 
@@ -193,7 +197,7 @@ F(x,v)-F(x,y)\leq 0.
 This gives the second type of update. Repeating the process either verifies a saddle point or
 proves that the refined upper-level problem is infeasible.
 
-\paragraph{Step 4: semidefinite realization.}
+\paragraph{Moment relaxations of the polynomial subproblems.}
 Each subproblem is a polynomial optimization problem of the form $\min p(z)$ subject to
 $\phi(z)=0$ and $\psi(z)\ge 0$. Lasserre's hierarchy replaces it with a moment relaxation:
 \[
@@ -216,10 +220,10 @@ the constraints rounded up, at least one. Equality for an optimal feasible
 truncation permits atomic extraction. In computation a numerical rank
 decision can change as the tolerance varies.
 
-\section{Results and Discussion}
-\paragraph{Finite refinement.}
+\section{Finite termination in the polynomial examples}
+\paragraph{An upper bound on failed tests.}
 Let $K_0$ denote the feasible set of the initial upper-level problem and let $S_a$ denote the
-saddle-point set. The first termination statement is explicit: if $K_0\setminus S_a$ is finite, then
+saddle-point set. If $K_0\setminus S_a$ is finite, then
 there are at most $|K_0\setminus S_a|$ unsuccessful refinement rounds.
 Each strict violation supplies a valid cut excluding its witness. One
 additional upper solve may be necessary to return a saddle point or to
@@ -234,7 +238,7 @@ implementation caps the order at four and the outer loop at twenty rounds.
 Failure to extract a flat solution by the order limit leaves the saddle
 question open. The code checks the solver status before using a rank test.
 
-\paragraph{Numerical illustration.}
+\paragraph{Numerical solution of the moment relaxations.}
 To test the procedure we implemented it in Python (\texttt{saddle\_point.py}, with the moment
 relaxations in \texttt{polyopt.py}). Moment and localizing matrices are assembled as sparse linear
 maps of the truncated moment vector and the SDPs are solved with Clarabel; dependent rows of the
