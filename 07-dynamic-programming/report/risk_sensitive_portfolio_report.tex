@@ -34,7 +34,8 @@
 \subsection{Portfolio returns in a regime-switching market}
 
 At each date an investor observes a regime $X_t=x$ before choosing portfolio
-weights $a_t\in A\subset\mathbb R^m$. The finite Markov chain has transition
+weights $a_t\in A\subset\mathbb R^m$. The chain on the finite set
+$E$ has transition
 probabilities $Q_{xy}$. Given the transition from $x$ to $y$, the risky
 gross returns $Z_{t+1}$ have conditional law $\nu(x,y,dz)$. The investor
 chooses weights before observing either $y$ or $Z_{t+1}$. The residual
@@ -48,11 +49,11 @@ to log wealth, whose contribution to growth per period tends to zero.
 The action set is compact. For the finite-support market below, $Q$ has
 strictly positive entries and every admissible gross factor is positive.
 These conditions ensure that all moments used below are finite. They also
-give a uniform positive lower bound for the entries of every twisted
-transition matrix. This matters for long horizons because the optimizer
-can carry information about future regimes through the continuation value.
-For example, two assets with the same unconditional return distribution
-can differ in their exposure to transitions into the bear regime.
+give a uniform positive lower bound for the entries of the matrices
+that weight transitions by powers of the return. Two assets with
+the same unconditional distribution may differ in their exposure to
+transitions into the bear regime. Their value to the investor can
+therefore differ even at the same expected log return.
 
 The numerical study separates two decisions. The portfolio problem selects
 a risky weight for each regime. The additive examples isolate the effect of
@@ -78,21 +79,23 @@ For each fixed horizon the negative prefactor reverses the ordering, so the fini
 \[
   \min_\pi\ \E_x^\pi\Big[\prod_{t=0}^{T-1}\big(e^{r}+a_t^\top(Z_{t+1}-e^{r}\mathbf 1)\big)^{-\gamma/2}\Big].
 \]
-A change of measure separates the one-period exponential moment from the regime dynamics, through the following components:
-\begin{enumerate}
-  \item \textbf{Exponential moment:}
-  \[
-    m_\gamma(x,a):=\sum_{y\in E}Q_{x,y}\int_{\R^m}\big(e^{r}+a^\top(z-e^{r}\mathbf 1)\big)^{-\gamma/2}\,\nu(x,y,dz).
-  \]
-  \item \textbf{Risk-adjusted transition kernel:}
-  \[
-    P^\gamma(x,a,y):=\frac{Q_{x,y}}{m_\gamma(x,a)}\int_{\R^m}\big(e^{r}+a^\top(z-e^{r}\mathbf 1)\big)^{-\gamma/2}\,\nu(x,y,dz).
-  \]
-  \item \textbf{Additive stage cost:}
-  \[
-    c_\gamma(x,a):=-\frac{2}{\gamma}\ln m_\gamma(x,a).
-  \]
-\end{enumerate}
+For $\theta=-\gamma/2$ define the kernel of weighted transitions
+and its row sum by
+\[
+ K_\theta(x,a,y)=Q_{xy}\int G(a,z)^\theta\,\nu(x,y,dz),\qquad
+ m_\gamma(x,a)=\sum_y K_\theta(x,a,y).
+\]
+The normalized kernel $P^\gamma(x,a,y)=K_\theta(x,a,y)/m_\gamma(x,a)$
+is stochastic. For a stationary Markov policy, conditioning successively
+on the next regime gives
+\[
+ \E_x^\pi V_T^\theta
+ =\big(K_{\theta,\pi}^{T}\mathbf 1\big)(x)
+ = \E_x^{P^\gamma,\pi}\prod_{t=0}^{T-1}m_\gamma(X_t,\pi(X_t)),
+\]
+where the superscript $T$ is a matrix power. Thus the change of measure
+assigns the one-period growth $c_\gamma(x,a)=\ln m_\gamma(x,a)/\theta$
+to the current decision and tilts the law of the next regime.
 With $\theta:=-\gamma/2<0$, the optimal growth rate is characterized by the multiplicative Poisson equation
 \begin{equation}\label{eq:mult-poisson}
   \lambda\,w(x)=\min_{a\in A}\ m_\gamma(x,a)\sum_{y\in E}P^\gamma(x,a,y)\,w(y),\qquad w>0,\qquad \rho_\gamma=\frac{1}{\theta}\ln\lambda .
@@ -116,7 +119,7 @@ The expectation couples the random return and the next regime. Expanding
 the log moment at zero, uniformly for bounded $h$ and bounded log returns,
 gives $\mathbb E U+\theta\operatorname{Var}(U)/2+O(\theta^2)$ with
 $U=\ln G(a,Z)+h(Y)$ conditional on $x,a$. The variance term explains
-why changing the sign of $\gamma$ changes the ranking of actions.
+why changing the sign of $\gamma$ can change the ranking of actions.
 At $\theta=0$ the operator becomes
 \begin{equation}\label{eq:ar-bellman}
  \rho+h(x)=\max_a\{r(x,a)+\sum_y Q_{xy} h(y)\},\qquad
@@ -139,8 +142,9 @@ $\operatorname{sp}(v)=\max_x v(x)-\min_x v(x)$. For any trial bias $h$
 and a policy greedy at $h$, its growth is at least $\min_x(Th-h)(x)$,
 whereas every feasible policy earns at most $\max_x(Th-h)(x)$.
 The optimality gap is bounded by $\operatorname{sp}(Th-h)$.
-This statistic is invariant to a constant shift of $h$ and can be
-monitored without knowing the limiting growth rate.
+This statistic is invariant to a constant shift of $h$. Applying
+the two residual bounds at the risk-neutral bias, the uniform
+expansion above gives $|\rho_\gamma-\rho_0|=O(|\gamma|)$.
 
 \section{Dynamic programming for average rewards}
 \subsection{Relative value iteration}\label{sec:relative}
@@ -155,7 +159,23 @@ where $s_0$ is a fixed reference state for normalization. We stop when $\|h_{k+1
 \end{equation}
 
 \paragraph{The effect of periodicity.} A sufficient condition for span contraction is a shared minorization $P(\cdot\mid x,a)\ge\epsilon\nu(\cdot)$ with $\epsilon>0$ and a common probability law $\nu$. The shared component cancels from differences across states, leaving a span factor of at most $1-\epsilon$. On a periodic chain the normalized iterates may oscillate forever. This happens on a 3-state, 2-action toy example (action~0 moves along the cycle $0\to1\to2\to0$ with rewards $(1,0.5,0)$, action~1 stays in place with reward $0$): the optimal policy is the period-3 cycle and the span of $h_{k+1}-h_k$ stays equal to $1$, so a plain RVI loop stops at its iteration cap with a wrong $h$. The aperiodicity transform $P\leftarrow\tau I+(1-\tau)P$, $r\leftarrow(1-\tau)r$ with $\tau\in(0,1)$ leaves the optimal policies and $h$ unchanged and multiplies $\rho$ by $1-\tau$. After rescaling the gain by $1/(1-\tau)$, RVI with $\tau=0.5$ gives in 39 iterations $\rho=0.5$ and $h=(0,-0.5,-0.5)$, in agreement with Policy Iteration.
-
+Suppose $P(\cdot\mid s,a)\ge\epsilon\nu(\cdot)$ for a common
+probability law $\nu$ and $\epsilon>0$. Subtracting the common part
+of the expectation bounds $\operatorname{sp}(Tu-Tv)$ by
+$(1-\epsilon)\operatorname{sp}(u-v)$.
+To see the role of aperiodicity, consider three states. Action 0
+cycles through $0\to1\to2\to0$ with rewards $(1,0.5,0)$ and
+action 1 stays in place with reward zero. From $h_0=0$ the normalized
+sequence repeats
+\[
+ (0,0,0),\qquad (0,-0.5,-1),\qquad (0,-1,-0.5).
+\]
+Its increments have span one. Replacing $P$ by
+$\tau I+(1-\tau)P$ and $r$ by $(1-\tau)r$ changes the Bellman
+map to $\tau I+(1-\tau)T$. The bias and greedy actions are unchanged
+and the gain is multiplied by $1-\tau$. With $\tau=0.5$ the iteration
+takes 39 steps and gives $h=(0,-0.5,-0.5)$ and a rescaled gain of
+$0.5$, in agreement with policy iteration.
 \paragraph{An example with three market regimes.}
 
 Consider a market with three regimes: $S_0$ (bull), $S_1$ (neutral) and $S_2$ (bear). For a single aggressive investment action, the rewards are $r(S_0)=5$, $r(S_1)=2$, $r(S_2)=0$. The transition matrix is
@@ -222,7 +242,27 @@ $\rho^\pi$ & 2.5714 & \textbf{3.5000} & 2.0000 & 2.5000\\
 
 \section{Portfolio choice across levels of risk aversion}
 
-\paragraph{Discretization of returns.} The regime chain is the three-state market of Section~\ref{sec:relative} (bull, neutral, bear) with transition matrix $Q=P$. Time is measured in months, the risk-free log-rate is $r=0.002$, and the risky gross return depends on the regime reached at the end of the period: $\ln Z\mid(x,y)\sim\mathcal N(\mu_y,\sigma_y^2)$ with $\mu=(0.020,\,0.008,\,-0.015)$ and $\sigma=(0.035,\,0.045,\,0.075)$ for (bull, neutral, bear). The integrals against $\nu$ are computed with a 9-point Gauss--Hermite rule, and the allocation set is the grid $A=\{0,0.01,\dots,1.5\}$. The optimization and the simulation both use the resulting nine-point law. Gross wealth stays positive at every node. A continuous log-normal law would give positive ruin probability for every $a>1$.
+\subsection{Growth in a finite market} The regime chain is the three-state market of Section~\ref{sec:relative} (bull, neutral, bear) with transition matrix $Q=P$. Time is measured in months, the risk-free log-rate is $r=0.002$, and the risky gross return depends on the regime reached at the end of the period: $\ln Z\mid(x,y)\sim\mathcal N(\mu_y,\sigma_y^2)$ with $\mu=(0.020,\,0.008,\,-0.015)$ and $\sigma=(0.035,\,0.045,\,0.075)$ for (bull, neutral, bear). The integrals against $\nu$ are computed with a 9-point Gauss--Hermite rule, and the allocation set is the grid $A=\{0,0.01,\dots,1.5\}$. The optimization and the simulation both use the resulting nine-point law. Gross wealth stays positive at every node. A continuous log-normal law would give positive ruin probability for every $a>1$.
+
+\paragraph{Convergence for the portfolio model.}
+The positivity of $K_\theta$ also gives a contraction for nonzero
+$\theta$. Choose $0<m\le K_\theta(x,a,y)\le M$ uniformly and define
+$\eta_h(y)=e^{\theta h(y)}/\sum_z e^{\theta h(z)}$.
+For a fixed action the derivative of the log moment in growth units
+with respect to $h(y)$ is
+\[
+ p_{x,a,h}(y)=\frac{K_\theta(x,a,y)e^{\theta h(y)}}
+ {\sum_z K_\theta(x,a,z)e^{\theta h(z)}}
+ \ge \frac mM\eta_h(y).
+\]
+Integrate along the line from $v$ to $u$. The resulting probability
+vectors share a mass of at least $m/M$ across states and actions.
+For each state the difference of the two maxima lies between the
+smallest and largest fixed-action differences. Removing the common
+mass therefore gives
+$\operatorname{sp}(Tu-Tv)\le(1-m/M)\operatorname{sp}(u-v)$.
+Fixing the bull bias at zero turns the span into a norm and yields
+convergence of the normalized iteration.
 
 \paragraph{Growth under the optimal policy.}
 We solve \eqref{eq:rs-bellman} by RVI with the bull state as reference,
@@ -234,7 +274,19 @@ For $\theta\ne0$, a stationary policy $a^*$ gives the positive matrix
 \]
 Its monthly growth rate is the log Perron root divided by $\theta$.
 For $\theta=0$ we average the expected log reward against the stationary
-distribution. This value agrees with the RVI value $\rho_\gamma$ to $10^{-12}$ for every $\gamma$. In addition, a $200\,000$-month simulation on the same nine nodes with the log-optimal policy gives an average log-growth of $0.006847\pm0.000230$ (95\% confidence interval), consistent with $\rho_0=0.006839$. The values $\rho_{-0.1}=0.006908$ and $\rho_{0.1}=0.006774$ bracket $\rho_0$. For any fixed policy and finite horizon, $\ln\E[\exp(\theta\ln V_T)]$ is convex in $\theta$ and vanishes at zero. Its secant slope from zero is nondecreasing in $\theta$. Since $\theta=-\gamma/2$, taking a lower limit and then optimizing preserves the reverse ordering in $\gamma$.
+distribution. The resulting gains agree with $\rho_\gamma$ from
+RVI to $10^{-12}$ throughout the grid. A simulation of 200,000 months
+under the log-optimal policy gives $0.006847\pm0.000230$ per month,
+compared with $\rho_0=0.006839$. The approximate $95\%$ interval
+uses 1.96 times the standard error of 100 contiguous batch means
+of length 2,000 to account for persistence of the regimes.
+
+The values $\rho_{-0.1}=0.006908$ and $\rho_{0.1}=0.006774$
+bracket $\rho_0$. For any fixed policy and horizon, the convex
+function $\ln\E[\exp(\theta\ln V_T)]$ vanishes at zero. Its
+secant slope from zero increases weakly in $\theta$. Since
+$\theta=-\gamma/2$, taking a lower limit and then maximizing
+preserves the reverse ordering in $\gamma$.
 
 \paragraph{Regime-specific allocations.}
 The bear allocation is zero throughout (Table~\ref{tab:rs}).
@@ -274,7 +326,7 @@ $16$ & 0.60 & 0.10 & 0 & 3.63\\
 \label{fig:rs}
 \end{figure}
 
-\paragraph{Error from the allocation grid.}
+\subsection{Sensitivity to the allocation limits}\label{sec:limits}
 Evaluating a policy by its Perron root checks the value of its chosen
 actions. A separate calculation tests whether a weight between grid
 points can improve that value. Keep the nine return nodes fixed, replace
@@ -300,9 +352,7 @@ the moment is convex and a maximizing endpoint is already on the grid.
 
 Across all thirteen values of $\gamma$, the largest computed gap between
 the upper bound and the policy value is $1.82\times10^{-7}$ per month,
-about 0.022 basis points per year in log-growth units. Return support
-remains a separate modelling choice. The small grid gap gives little
-information about the effect of changing the extreme return nodes.
+about 0.022 basis points per year in log-growth units.
 
 At $\gamma=0$, the continuation term $\sum_y Q_{xy}h(y)$ is independent of
 $a$. The interior Kelly weight in the neutral regime therefore solves
@@ -310,6 +360,38 @@ $\E[(Z-e^r)/G(a,Z)\mid X=x]=0$. For nonzero $\theta$, the factors
 $e^{\theta h(y)}$ reweight transitions. The low returns associated
 with the bear regime then have a different influence on the allocation.
 
-The file \nolinkurl{mdp_average_reward.py} contains the additive examples.
-Both portfolio bounds are computed in \nolinkurl{risk_sensitive_portfolio.py}.
+\paragraph{Borrowing and the support of returns.}
+With a continuous lognormal return, any $a>1$ permits
+$Z<e^r(1-1/a)$ with positive probability. To measure the value of
+allowing borrowing in the finite model, we repeat the optimization
+with weights from zero to one in steps of 0.01
+(Table~\ref{tab:unlevered}). At $\gamma=0$
+the neutral allocation stays at 0.98 while the bull allocation drops
+from 1.50 to 1.00. Annual log growth falls from $8.21\%$ to
+$6.67\%$. At $\gamma=16$ the upper bound is slack in every regime
+and both policies coincide. Over all thirteen risk parameters the
+unlevered allocations agree for nine and 33 quadrature nodes, with
+monthly gains agreeing to $10^{-12}$. This comparison measures
+sensitivity to quadrature within the unlevered action set.
+\begin{table}[!htbp]
+\centering
+\caption{Annualized growth criterion $12\rho_\gamma$ in percent.
+Both allocation grids use the same nine return nodes.}
+\label{tab:unlevered}
+\begin{tabular}{lrrrrrr}
+\toprule
+Risk parameter $\gamma$ & $-4$ & $-1$ & 0 & 1 & 4 & 16 \\
+\midrule
+Upper weight 1.50 & 13.14 & 9.29 & 8.21 & 7.53 & 6.01 & 3.63 \\
+Upper weight 1.00 & 8.95 & 7.24 & 6.67 & 6.24 & 5.43 & 3.63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The effect of the cap can reach a regime where it never binds.
+At $\gamma=1$ the neutral allocation rises from $0.64$ to $0.65$.
+Capping exposure in the bull state changes its continuation value and
+hence the weights attached to future transitions out of the neutral
+state. At $\gamma=0$ this channel disappears from the first-order
+condition.
 \end{document}

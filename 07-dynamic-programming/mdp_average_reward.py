@@ -1,15 +1,15 @@
 """Average-reward MDPs: Relative Value Iteration and Policy Iteration.
 
-Implements Sections 4-5 of the report:
+Two algorithms for finite markets:
 
 * ``relative_value_iteration`` - RVI, h_{k+1} = T h_k - (T h_k)(s0);
 * ``policy_iteration`` - evaluation of (rho, h) with h(s_ref) = 0 and greedy improvement;
 
 and runs the three examples of the report:
 
-1. the 3-state / 2-action toy MDP of the appendix (cycle vs. stay);
-2. the three-regime market with a single aggressive action (Section 4);
-3. the two-state investment MDP with aggressive / conservative actions (Section 5).
+1. the 3-state / 2-action toy MDP (cycle vs. stay);
+2. the three-regime market with a single aggressive action;
+3. the two-state investment MDP with aggressive / conservative actions.
 
 Conventions: ``R[s, a]`` is the one-period reward and ``P[s, a, s']`` the
 transition probability.
@@ -17,6 +17,7 @@ transition probability.
 
 from __future__ import annotations
 
+import argparse
 import os
 
 import numpy as np
@@ -95,13 +96,12 @@ def policy_iteration(R, P, policy0=None, ref_state=0, max_iter=100):
         policy = new_policy
     return {"rho": rho, "h": h, "policy": policy, "history": history}
 
-
 # ---------------------------------------------------------------------------
 # Examples of the report
 # ---------------------------------------------------------------------------
 
 def make_small_mdp():
-    """Appendix toy MDP: action 0 moves along the cycle 0 -> 1 -> 2 -> 0, action 1 stays."""
+    """Periodic chain: action 0 moves along the cycle 0 -> 1 -> 2 -> 0, action 1 stays."""
     R = np.array([[1.0, 0.0], [0.5, 0.0], [0.0, 0.0]])
     P = np.zeros((3, 2, 3))
     P[0, 0, 1] = P[1, 0, 2] = P[2, 0, 0] = 1.0
@@ -111,19 +111,17 @@ def make_small_mdp():
 
 
 def make_three_state_market():
-    """Section 4: bull / neutral / bear regimes with a single aggressive action."""
+    """bull / neutral / bear regimes with a single aggressive action."""
     R = np.array([[5.0], [2.0], [0.0]])
     P = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.1, 0.3, 0.6]])[:, None, :]
     return R, P
 
 
 def make_two_state_investment():
-    """Section 5: states G (good) / B (bad), actions A (aggressive) / C (conservative).
+    """states G (good) / B (bad), actions A (aggressive) / C (conservative).
 
-    Rewards and the transitions under A are those of the report. The
-    transitions under C are taken from the transition diagram of the report's
-    appendix (G->G 0.9, G->B 0.1, B->G 0.3, B->B 0.7): conservative investing
-    makes the good regime more persistent.
+    A conservative action in the good state reduces the probability of
+    switching to the bad state from 0.3 to 0.1.
     """
     R = np.array([[6.0, 3.0], [-2.0, 1.0]])
     P = np.zeros((2, 2, 2))
@@ -172,9 +170,12 @@ def plot_two_state_mdp(P, R, policy, path):
 
 def main() -> None:
     os.makedirs("results", exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-plot", action="store_true")
+    args = parser.parse_args()
     np.set_printoptions(precision=6, suppress=True)
 
-    print("=== Appendix: 3-state / 2-action toy MDP ===")
+    print("=== 3-state / 2-action toy MDP ===")
     R, P = make_small_mdp()
     res = relative_value_iteration(R, P, eps=1e-12, max_iter=2000)
     print(f"plain RVI: stopped after {res['iters']} iterations, last span(h_k+1 - h_k) = "
@@ -185,7 +186,7 @@ def main() -> None:
     pi = policy_iteration(R, P)
     print(f"PI : rho = {pi['rho']:.6f}, h = {pi['h']}, policy = {pi['policy']}")
 
-    print("\n=== Section 4: three-regime market, single aggressive action ===")
+    print("\n=== three-regime market, single aggressive action ===")
     R, P = make_three_state_market()
     res = relative_value_iteration(R, P, eps=1e-12)
     P1 = P[:, 0, :]
@@ -195,9 +196,9 @@ def main() -> None:
     print(f"RVI: rho = {res['rho']:.6f}, h = {res['h']} (S0 > S1 > S2), iterations = {res['iters']}")
     print(f"check: stationary distribution {stat}, pi . r = {stat @ R[:, 0]:.6f}")
 
-    print("\n=== Section 5: two-state investment MDP ===")
+    print("\n=== two-state investment MDP ===")
     R, P = make_two_state_investment()
-    pi = policy_iteration(R, P, policy0=[1, 1])
+    pi = policy_iteration(R, P, policy0=[1, 1], ref_state=1)
     for step in pi["history"]:
         pol = "".join("AC"[a] for a in step["policy"])
         print(f"PI iteration {step['iteration']}: policy (G,B) = {pol}, rho = {step['rho']:.6f}, h = {step['h']}")
@@ -206,6 +207,8 @@ def main() -> None:
     for policy in ([0, 0], [0, 1], [1, 0], [1, 1]):
         rho, _ = evaluate_policy(R, P, np.array(policy))
         print(f"  rho(pi = {''.join('AC'[a] for a in policy)}) = {rho:.6f}")
+    if args.no_plot:
+        return
     plot_two_state_mdp(P, R, pi["policy"], os.path.join("results", "two_state_mdp.png"))
     print("Saved results/two_state_mdp.png")
 

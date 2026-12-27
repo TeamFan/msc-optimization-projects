@@ -23,13 +23,19 @@ growth rate. Maximizing the Bellman update over the continuous interval
 bounds the monthly cost of the allocation grid by 1.82 × 10⁻⁷ on the
 nine-point return support.
 
+The nine-point support admits borrowing. A continuous lognormal
+return can lead to nonpositive wealth at any risky weight above one.
+Restricting weights to [0, 1] gives 6.67% annual log growth at γ = 0,
+compared with 8.21% when borrowing is allowed. The unlevered grid
+policies agree at nine and 33 quadrature nodes.
+
 ## Reproduction
 
 Run the commands from the course directory. The [average-reward examples](mdp_average_reward.py)
 compare relative value iteration and policy iteration, including a
 periodic chain where the iteration oscillates. The portfolio sweep
 also checks the risk-neutral solution on a path of 200,000 steps.
-Use `--no-plot` for the sweep with NumPy alone.
+Both programs accept `--no-plot` for numerical results with NumPy alone.
 
 ```bash
 python mdp_average_reward.py

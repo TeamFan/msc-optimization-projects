@@ -1,6 +1,6 @@
 """Risk-sensitive portfolio optimization in a finite-state Markovian market.
 
-Implements Sections 1-3 of the report. The market regime X_t is a Markov
+The market regime X_t is a Markov
 chain on E = {bull, neutral, bear} with transition matrix Q. Wealth evolves as
 
     V_{t+1} = V_t * G(a_t, Z_{t+1}),   G(a, z) = e^r + a (z - e^r),
@@ -20,7 +20,7 @@ average-cost MDP whose ergodic Bellman equation, in growth units, reads
 
 (gamma > 0: risk-averse, theta < 0; gamma < 0: risk-seeking, theta > 0).
 As gamma -> 0 it reduces to the risk-neutral average-reward equation with
-reward r(x, a) = sum_y Q(x, y) E[log G(a, Z) | x, y] (Section 3).
+reward r(x, a) = sum_y Q(x, y) E[log G(a, Z) | x, y].
 
 The script solves the equation with relative value iteration, checks every
 optimal stationary policy independently through the Perron-Frobenius
@@ -38,7 +38,7 @@ import numpy as np
 
 STATES = ["bull", "neutral", "bear"]
 
-# Regime transition matrix (the three-state market of Section 4).
+# Regime transition matrix.
 Q = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.1, 0.3, 0.6]])
 
 # Monthly risk-free log-rate and log-normal risky returns indexed by the next regime y.
@@ -50,9 +50,9 @@ ACTIONS = np.round(np.linspace(0.0, 1.5, 151), 4)   # allocation grid, leverage 
 N_QUAD = 9                                          # Gauss-Hermite nodes
 
 
-def return_distribution():
+def return_distribution(n_quad=N_QUAD):
     """Discretise log Z | y ~ N(MU[y], SIGMA[y]^2) with Gauss-Hermite quadrature."""
-    nodes, weights = np.polynomial.hermite_e.hermegauss(N_QUAD)
+    nodes, weights = np.polynomial.hermite_e.hermegauss(n_quad)
     weights = weights / weights.sum()
     z = np.exp(MU[:, None] + SIGMA[:, None] * nodes[None, :])   # (n_states, N_QUAD)
     return z, weights
@@ -63,41 +63,46 @@ GROSS = np.exp(R_FREE) + ACTIONS[:, None, None] * (Z[None, :, :] - np.exp(R_FREE
 assert np.all(GROSS > 0), "allocation grid allows non-positive wealth"
 
 
-def twisted_moments(theta: float) -> np.ndarray:
-    """M_theta(a, y) = E[G(a, Z)^theta | y] (returns depend on the next regime only)."""
-    return np.einsum("ayq,q->ay", GROSS ** theta, W)
+def action_moments(theta, gross=GROSS, weights=W):
+    """Conditional means by allocation and next regime."""
+    values = np.log(gross) if theta == 0.0 else gross**theta
+    return np.einsum("ayq,q->ay", values, weights)
 
 
-def expected_log_growth() -> np.ndarray:
-    """r(x, a) = sum_y Q(x, y) E[log G(a, Z) | y], shape (n_states, n_actions)."""
-    elog = np.einsum("ayq,q->ay", np.log(GROSS), W)
-    return Q @ elog.T
-
-
-def bellman(h: np.ndarray, theta: float) -> tuple[np.ndarray, np.ndarray]:
-    """Risk-sensitive Bellman operator in growth units; returns (T h, values per (x, a))."""
+def bellman(h, theta, moments=None):
+    """Return the best value and all state-action values in growth units."""
+    if moments is None:
+        moments = action_moments(theta)
     if theta == 0.0:
-        vals = expected_log_growth() + (Q @ h)[:, None]
+        vals = Q @ moments.T + (Q @ h)[:, None]
     else:
-        M = twisted_moments(theta)                          # (a, y)
-        inner = (Q * np.exp(theta * h)[None, :]) @ M.T      # (x, a): sum_y Q(x,y) e^{theta h(y)} M(a,y)
+        inner = (Q * np.exp(theta*h)[None, :]) @ moments.T
         vals = np.log(inner) / theta
     return vals.max(axis=1), vals
 
 
-def solve_rvi(theta: float, ref_state: int = 0, tol: float = 1e-12, max_iter: int = 100_000) -> dict:
+def solve_rvi(theta: float, ref_state: int = 0, tol: float = 1e-12,
+              max_iter: int = 100_000, *, actions=ACTIONS, n_quad=N_QUAD) -> dict:
+    z, weights = return_distribution(n_quad)
+    safe = np.exp(R_FREE)
+    gross = safe + actions[:, None, None] * (z[None, :, :] - safe)
+    if np.any(gross <= 0):
+        raise ValueError("the allocation grid permits non-positive wealth")
+    moments = action_moments(theta, gross, weights)
     h = np.zeros(len(STATES))
     for k in range(1, max_iter + 1):
-        Th, _ = bellman(h, theta)
+        Th, _ = bellman(h, theta, moments)
         h_next = Th - Th[ref_state]
         if np.max(np.abs(h_next - h)) < tol:
             h = h_next
             break
         h = h_next
-    Th, vals = bellman(h, theta)
+    else:
+        raise RuntimeError("relative value iteration reached its iteration limit")
+    Th, vals = bellman(h, theta, moments)
     policy = vals.argmax(axis=1)
     return {"theta": theta, "rho": float(Th[ref_state] - h[ref_state]), "h": h, "policy": policy,
-            "allocation": ACTIONS[policy], "iters": k}
+            "allocation": actions[policy], "iters": k}
 
 
 def continuous_upper(h: np.ndarray, theta: float) -> float:
@@ -126,12 +131,12 @@ def continuous_upper(h: np.ndarray, theta: float) -> float:
 def policy_growth_rate(policy: np.ndarray, theta: float) -> float:
     """Exact risk-sensitive growth of a stationary policy via the Perron-Frobenius eigenvalue."""
     if theta == 0.0:
-        r = expected_log_growth()[np.arange(len(STATES)), policy]
+        r = (Q @ action_moments(0).T)[np.arange(len(STATES)), policy]
         w, v = np.linalg.eig(Q.T)
         pi = np.real(v[:, np.argmin(np.abs(w - 1.0))])
         pi /= pi.sum()
         return float(pi @ r)
-    M = twisted_moments(theta)
+    M = action_moments(theta)
     K = Q * M[policy, :]                     # K(x, y) = Q(x, y) M_theta(a(x), y)
     lam = np.max(np.real(np.linalg.eigvals(K)))
     return float(np.log(lam) / theta)
@@ -172,9 +177,15 @@ def main() -> None:
         assert abs(check - sol["rho"]) < 1e-8, (gamma, check, sol["rho"])
         upper = continuous_upper(sol["h"], theta)
         assert upper >= check-1e-11
+        unlevered = ACTIONS[ACTIONS <= 1.]
+        smaller = [solve_rvi(theta, actions=unlevered, n_quad=n) for n in (9, 33)]
+        assert np.array_equal(smaller[0]["policy"], smaller[1]["policy"])
+        assert smaller[0]["rho"] <= sol["rho"] + 1e-11
         rows.append({"continuous_upper": upper, "gamma": gamma, "rho": sol["rho"], "pf_check": check,
                      **{f"a_{s}": a for s, a in zip(STATES, sol["allocation"])},
-                     **{f"h_{s}": v for s, v in zip(STATES, sol["h"])}, "iters": sol["iters"]})
+                     **{f"h_{s}": v for s, v in zip(STATES, sol["h"])}, "iters": sol["iters"],
+                     "unlevered_rho_9": smaller[0]["rho"], "unlevered_rho_33": smaller[1]["rho"],
+                     **{f"unlevered_a_{s}": a for s, a in zip(STATES, smaller[1]["allocation"])}})
         alloc = ", ".join(f"{a:.2f}" for a in sol["allocation"])
         print(f"{gamma:7.2f} {sol['rho']:19.6f} {check:12.6f}  ({alloc}){'':>17} {sol['iters']}")
 
