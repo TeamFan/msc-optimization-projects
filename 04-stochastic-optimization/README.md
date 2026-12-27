@@ -8,7 +8,10 @@ before computing any adaptive moments.
 
 ## Validation and stopping
 
-The model selection split has 48,000 training and 12,000 validation images.
+The [validation runs](results/summary_20260125_130540.json) use 48,000 training and 12,000 validation images.
+The [search history](results/tuning_history_20260125_130540.json) gives
+the score for every parameter pair. The [epoch records](results/training_results_20260125_130540.json)
+give the losses, accuracies and elapsed times for the selected settings.
 The 65 coarse and 75 fine trials all reached their respective budgets of
 15 and 30 epochs. A separate validation run retains the first best checkpoint
 and stops after eleven consecutive epochs without a higher score.

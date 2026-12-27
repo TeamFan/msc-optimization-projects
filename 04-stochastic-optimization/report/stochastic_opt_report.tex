@@ -87,7 +87,7 @@ The regularized empirical risk takes the form
 F_\alpha(W)=\frac{1}{n}\sum_{i=1}^{n}\ell_i(W)+\frac{\alpha}{2}\lVert W\rVert_F^2,
 \label{eq:objective}
 \end{equation}
-where \(\alpha\ge 0\) is the \(\ell_2\) regularization strength and \(\lVert\cdot\rVert_F\) denotes the Frobenius norm. When \(\alpha>0\), \(F_\alpha\) becomes strongly convex, which is relevant for convergence guarantees of stochastic methods on convex problems.
+where $\alpha\ge0$ is the ridge penalty coefficient and $\|\cdot\|_F$ denotes the Frobenius norm.
 
 For any $v\in\mathbb R^d$, replacing $W$ by
 $W+v\mathbf 1^\top$ adds a common offset to all logits and preserves
@@ -144,7 +144,7 @@ Averaging the per-sample gradients and adding the regularizer yields the gradien
 =\frac{1}{n}\sum_{i=1}^{n}\big(p_j(x_i;W)-y_{i,j}\big)x_i+\alpha w_j.
 \label{eq:fullgrad}
 \end{equation}
-For a direction $U$ let $a_i=U^\top x_i$ and
+Write $p_i=(p_0(x_i;W),\ldots,p_{K-1}(x_i;W))^\top$. For a direction $U$ let $a_i=U^\top x_i$ and
 $C_i=\operatorname{diag}(p_i)-p_i p_i^\top$. The Hessian quadratic
 form is
 \[
@@ -153,6 +153,9 @@ form is
 \]
 Each summand is a variance with respect to the class probabilities.
 The absolute row sums of $C_i$ are $2p_{ij}(1-p_{ij})\le 1/2$.
+By symmetry $\|C_i\|_2\le1/2$. Summing gives
+$0\le\sum_i a_i^\top C_i a_i\le \|XU\|_F^2/2
+\le\|X\|_2^2\|U\|_F^2/2$.
 Consequently $F_\alpha$ is $\alpha$-strongly convex for $\alpha>0$
 and its gradient is Lipschitz with constant at most
 $\alpha+\|X\|_2^2/(2n)$, where $X$ stacks all training images.
@@ -160,6 +163,7 @@ These bounds concern the full objective. Individual batches can have
 larger curvature.
 
 \subsection{Mini-batch estimates of the gradient}
+\label{sec:batches}
 Let \(B\subset\{1,\dots,n\}\) be a random mini-batch of size \(|B|\). A stochastic gradient estimator replaces the full average in~\eqref{eq:fullgrad} by the mini-batch average:
 \begin{equation}
 \widehat{\nabla}_{w_j}F_\alpha(W;B)=\frac{1}{|B|}\sum_{i\in B}\big(p_j(x_i;W)-y_{i,j}\big)x_i+\alpha w_j.
@@ -199,7 +203,7 @@ sums of both $P_B$ and $Y_B$.
 
 \section{Training by stochastic gradient methods}
 \subsection{Update rules for the three optimizers}
-We vectorize $W$ as $w$ and write $g_t$ for the data gradient in
+We vectorize the stored matrix $W^\top$ as $w$ and denote by $g_t$ the corresponding vectorization of the data gradient in
 \eqref{eq:matrixgrad}. All three algorithms add $\alpha w$ before
 computing the step. For adaptive methods this term also enters the
 moment estimates. We use $\varepsilon=10^{-8}$ in both denominators.
@@ -245,9 +249,8 @@ current weight vector by a factor $1-\eta\alpha$ at each step.
 \paragraph{Adam.}
 \href{https://arxiv.org/abs/1412.6980}{Adam} tracks both the first moment and an exponentially weighted
 second moment, using $\beta_1=0.9$ and $\beta_2=0.999$. Division by
-$1-\beta_j^t$ accounts for initialization at zero. In contrast with the
-cumulative sum in Adagrad, the second moment can decrease after a series
-of small gradients.
+$1-\beta_j^t$ accounts for initialization at zero. A sequence of small gradients can reduce this estimate. The Adagrad
+accumulator is nondecreasing in each coordinate.
 \begin{algorithm}[H]
 \caption{Adam update.}
 \label{alg:adam}
@@ -318,7 +321,7 @@ For SGD the best coarse score, 91.717\%, exceeds the best fine score,
 91.708\%, by one image. The fine grid supplies both adaptive winners.
 Table~\ref{tab:alpha-sweep} profiles the validation score over all
 tested rates at each penalty. At $\alpha=10^{-5}$ the three scores
-are within 0.1 percentage point of their respective maxima, whereas
+fall at most 0.1 percentage point below their respective maxima, whereas
 $\alpha=10^{-2}$ costs more than two points. The grid thus separates
 the large penalties more clearly than the small ones.
 \begin{table}[H]
@@ -456,4 +459,3 @@ Adagrad & \(\SI{1.52}{s}\) (epoch 2) & \(\SI{4.58}{s}\) (epoch 6) & \(\SI{16.08}
 implemented Adagrad and Hongyi Yuan implemented SGD. The team shared
 the training and evaluation framework.
 \end{document}
-

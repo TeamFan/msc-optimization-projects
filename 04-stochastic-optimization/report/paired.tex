@@ -2,8 +2,8 @@
 \label{sec:test}
 
 \subsection{Paired runs with identical sample orders}
-The validation runs combine three differences. The learning rates,
-sample orders and stopping epochs all vary. For a controlled comparison,
+In the validation runs, learning rates, sample orders and stopping
+epochs vary across methods. To compare them at equal work,
 we keep the selected learning rates and zero penalty, use all 60,000
 training images, and fix the number of example gradients at 1.8 million
 per run. We draw the initial entries of $W$ uniformly from
@@ -42,11 +42,14 @@ the variance is bounded above by
  \left(\frac1n\sum_i\|x_i\|_2^4\right)
  \|W-\widetilde W\|_F^2.
 \]
-The bound is zero at the snapshot. For reshuffled updates the next
-batch depends on the preceding draws, as in Section~2.2.
+To obtain the bound, center the gradient differences in the
+finite-population variance formula. Dropping the squared norm of
+their mean can only increase the variance bound. Apply the per-image
+Lipschitz bound to each remaining squared norm. At the snapshot, every
+difference vanishes. For reshuffled updates the next
+batch depends on the preceding draws, as in Section~\ref{sec:batches}.
 
-The
-cached residuals allow a single feature product for their difference.
+The cached residuals allow a single feature product for their difference.
 Each outer iteration costs one full pass for the snapshot and one
 for the updates. We use the SGD step size and the first 15 permutations,
 averaging the updates from passes 8 through 15 for the averaged output.

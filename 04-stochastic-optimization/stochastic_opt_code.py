@@ -614,12 +614,6 @@ def save_results(best_params, tuning_history, final_results, output_dir='results
         json.dump(tuning_history, f, indent=2, ensure_ascii=False)
     print(f"Tuning history saved to: {tuning_file}")
     
-    # Save best hyperparameters
-    params_file = os.path.join(output_dir, f'best_params_{timestamp}.json')
-    with open(params_file, 'w', encoding='utf-8') as f:
-        json.dump(best_params, f, indent=2, ensure_ascii=False)
-    print(f"Best params saved to: {params_file}")
-    
     # Save final training results
     training_file = os.path.join(output_dir, f'training_results_{timestamp}.json')
     with open(training_file, 'w', encoding='utf-8') as f:
