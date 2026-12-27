@@ -7,8 +7,6 @@
 \usepackage{graphicx,booktabs,float,subcaption,placeins,adjustbox,siunitx,threeparttable}
 \graphicspath{{../}}
 
-%\usepackage{times}                  % stile delle sections
-
 \newcommand{\reals}{\mathbf{R}}
 \setlength{\parindent}{1.5em}
 \setlength{\parskip}{1pt plus 0.5pt minus 0.5pt}
@@ -28,17 +26,20 @@
   output-decimal-marker={.},
   table-number-alignment=center
 }
-%
 \usepackage[hidelinks]{hyperref}
 \title{Gradient methods for quadratic programs at fixed arithmetic depth}
 \date{}
 \author{Xiangyu Luo, Hamza Tarmadi, L\'ery Monnerat}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\AddToHook{cmd/bibitem/before}{\interlinepenalty=10000}
 \begin{document}
 
 \maketitle
 %\small
 
-\section{Which iterate fits the budget?}
+\section{Iteration limits in quadratic minimization}
 
 Bertolace, Gatsis and Margellos study a quadratic program whose data
 are encrypted. Their paper,
@@ -55,7 +56,7 @@ programs. A spectral calculation isolates the roles of initial direction
 and curvature. On a kernel regression problem it also provides a benchmark
 for a prescribed sequence of nine nonconstant steps.
 
-\paragraph{Problem formulation.}
+\paragraph{The quadratic objective.}
 
 Consider the unconstrained problem
 \[
@@ -122,7 +123,7 @@ counts landmarks. In the convergence analysis $m$ denotes the smallest
 eigenvalue. With $\nu>0$ and $K_{mm}\succeq 0$, every eigenvalue of
 $Q$ is at least $\nu$.
 
-\paragraph{What the contraction argument requires.}
+\paragraph{Conditions for contraction.}
 
 Proposition 3.1 of the paper gives a step bound for positive
 semidefinite $Q$. Two issues enter the proof. A minimizer exists if
@@ -151,9 +152,9 @@ most $\rho^{2t}$ relative to its initial value. The same spectral
 interval supplies the parameters of AGD. Both choices presume that
 the relevant bounds are available before the first update.
 
-\section{Accuracy at a fixed stopping point}
+\section{Accuracy at a fixed iteration budget}
 
-\subsection{The arithmetic model and the finite-horizon comparison}
+\subsection{Counting operations over a finite horizon}
 
 The paper uses CKKS for approximate real arithmetic, including
 fractional step sizes. It sets the iteration count before evaluating
@@ -299,7 +300,7 @@ the simulated median difference within pairs is $-0.00678$ for AGD
 minus GD. The direction of the advantage is visible with either
 calculation.
 
-\subsection{The kernel problem and a nine-step benchmark}
+\subsection{A nine-step benchmark for kernel regression}
 
 The kernel instance uses the first 100 observations and ten landmarks
 drawn without replacement with seed 42, $k(x,z)=\exp(-(x-z)^2)$,
@@ -346,7 +347,7 @@ the Euclidean distance improves by about a tenth. The objective
 weights coefficient errors by curvature, so progress in a few steep
 directions can explain the difference.
 
-\paragraph{A fixed sequence of steps.}
+\paragraph{Predetermined step sizes.}
 If only the endpoints $m<L$ are known, one can minimize the largest
 relative objective gap over all initial directions and spectra in
 $[m,L]$ for a degree-nine residual polynomial satisfying $P(0)=1$.
@@ -372,7 +373,7 @@ over random directions is 0.300 for the minimax polynomial and 0.122
 for AGD. Minimizing the largest relative error leaves room for another
 method to achieve a smaller mean absolute error.
 
-\paragraph{Implications.}
+\paragraph{Implications for the choice of method.}
 The depth budget determines the stopping points, while the spectrum
 and the initial residual determine the error left at those points.
 The paired results quantify the variation hidden by a comparison of
