@@ -5,7 +5,7 @@
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{microtype}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{fancyhdr}
 \graphicspath{{../results/}}
 
@@ -158,19 +158,21 @@ where $s_0$ is a fixed reference state for normalization. We stop when $\|h_{k+1
   \pi^*(s)\in\arg\max_{a\in A}\Big[r(s,a)+\sum_{s'}P(s'\mid s,a)\,h^*(s')\Big].
 \end{equation}
 
-\paragraph{The effect of periodicity.} A sufficient condition for span contraction is a shared minorization $P(\cdot\mid x,a)\ge\epsilon\nu(\cdot)$ with $\epsilon>0$ and a common probability law $\nu$. The shared component cancels from differences across states, leaving a span factor of at most $1-\epsilon$. On a periodic chain the normalized iterates may oscillate forever. This happens on a 3-state, 2-action toy example (action~0 moves along the cycle $0\to1\to2\to0$ with rewards $(1,0.5,0)$, action~1 stays in place with reward $0$): the optimal policy is the period-3 cycle and the span of $h_{k+1}-h_k$ stays equal to $1$, so a plain RVI loop stops at its iteration cap with a wrong $h$. The aperiodicity transform $P\leftarrow\tau I+(1-\tau)P$, $r\leftarrow(1-\tau)r$ with $\tau\in(0,1)$ leaves the optimal policies and $h$ unchanged and multiplies $\rho$ by $1-\tau$. After rescaling the gain by $1/(1-\tau)$, RVI with $\tau=0.5$ gives in 39 iterations $\rho=0.5$ and $h=(0,-0.5,-0.5)$, in agreement with Policy Iteration.
+\paragraph{The effect of periodicity.}
 Suppose $P(\cdot\mid s,a)\ge\epsilon\nu(\cdot)$ for a common
 probability law $\nu$ and $\epsilon>0$. Subtracting the common part
 of the expectation bounds $\operatorname{sp}(Tu-Tv)$ by
 $(1-\epsilon)\operatorname{sp}(u-v)$.
-To see the role of aperiodicity, consider three states. Action 0
+
+Without this shared mass the normalized values can cycle even when
+the optimal average reward is well defined. Consider three states. Action 0
 cycles through $0\to1\to2\to0$ with rewards $(1,0.5,0)$ and
 action 1 stays in place with reward zero. From $h_0=0$ the normalized
 sequence repeats
 \[
  (0,0,0),\qquad (0,-0.5,-1),\qquad (0,-1,-0.5).
 \]
-Its increments have span one. Replacing $P$ by
+Its increments have span one. For $0<\tau<1$, replacing $P$ by
 $\tau I+(1-\tau)P$ and $r$ by $(1-\tau)r$ changes the Bellman
 map to $\tau I+(1-\tau)T$. The bias and greedy actions are unchanged
 and the gain is multiplied by $1-\tau$. With $\tau=0.5$ the iteration
@@ -299,7 +301,7 @@ growth, here $8.2\%$ per year.
 
 \begin{table}[H]
 \centering
-\caption{Optimal allocations and annualized log growth at selected values of $\gamma$.}
+\caption{Optimal allocations and annualized risk-adjusted log growth at selected values of $\gamma$.}
 \label{tab:rs}
 \begin{tabular}{rcccc}
 \toprule
